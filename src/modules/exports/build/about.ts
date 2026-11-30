@@ -44,7 +44,7 @@ export function buildAbout(model: WorkbookModel, info: AboutInfo): SheetModel {
   // Fields marked pending in a template cell (P1-19 counter/cashier rule) are listed even when the field is settled for display.
   for (const sheet of model.sheets) {
     for (const block of sheet.blocks) {
-      const cells: Cell[] = block.kind === "title" ? block.cells : block.kind === "kv" ? block.rows.flat() : [];
+      const cells: Cell[] = block.kind === "title" ? block.cells : block.kind === "kv" ? block.rows.flat() : block.kind === "grid" ? block.cells.map((g) => g.cell) : [];
       for (const cell of cells) if (cell.t === "pending") for (const f of cell.findings) if (!findings.includes(f)) findings.push(f);
     }
   }

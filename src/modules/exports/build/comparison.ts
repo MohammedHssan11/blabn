@@ -1,5 +1,5 @@
 import type { BranchDay, BranchInfo, Figure, MonthlyComparison, WeeklyComparison } from "@/modules/comparisons/calc";
-import { blank, date, int, L, money, name, ratio, weekdayKey, type Cell, type Row, type WorkbookModel } from "../model";
+import { blank, date, int, L, money, name, ratio, weekdayKey, type Cell, type Row, type SheetModel, type WorkbookModel } from "../model";
 import type { LabelKey } from "../labels";
 
 /**
@@ -35,6 +35,56 @@ function namesOf(codes: string[], branches: BranchInfo[]) {
   };
 }
 
+/** Column letters from a 1-based index (1 → A, 27 → AA). */
+function col(n: number): string {
+  let out = "";
+  for (let x = n; x > 0; x = Math.floor((x - 1) / 26)) out = String.fromCharCode(65 + ((x - 1) % 26)) + out;
+  return out;
+}
+
+/** Blocks of Abdo's «مقارنه يوميه» sheet: the total in A:I, then one block per branch (title column, ratio column). */
+const WEEKLY_BLOCKS: Record<string, { title: number; ratio: number }> = { alquds: { title: 11, ratio: 12 }, maarif: { title: 22, ratio: 23 }, bourgogne: { title: 33, ratio: 34 } };
+
+/**
+ * The weekly comparison in the layout of Abdo's «مقارنه يوميه المغرب» sheet: «الاجمالي» A1 with its block A:I, then
+ * «مقارنه مبيعات <branch>» blocks (Al Quds K:T, Maarif V:AE, Bourgogne AG:AP); row 4 «الاسبوع الحالي» / «الاسبوع
+ * السابق», row 5 «نسبه %» «عدد اوردرات» «المبيعات» «اليوم» «التاريخ» for each week, the figures on row 6. The ratio is
+ * current ÷ prior (P1-08), blank when either side is missing. Values only.
+ */
+function weeklyGrid(input: Extract<ComparisonInput, { mode: "weekly" }>): SheetModel {
+  const { result } = input;
+  const cells: Array<{ ref: string; cell: Cell; bold?: boolean; box?: boolean; size?: number }> = [];
+  const block = (title: number, ratioCol: number, titleCell: Cell, v: {
+    ratio: number | null; curOrders: number | null; curSales: number | null; priorOrders: number | null; priorSales: number | null;
+  }) => {
+    cells.push({ ref: `${col(title)}1`, cell: titleCell, bold: true, size: 13 },
+      { ref: `${col(ratioCol + 1)}4`, cell: L("cmp.currentWeek"), bold: true }, { ref: `${col(ratioCol + 5)}4`, cell: L("cmp.priorWeek"), bold: true },
+      { ref: `${col(ratioCol)}5`, cell: L("cmp.ratioHead"), bold: true, box: true });
+    (["cmp.ordersHead", "cmp.salesHead", "common.day", "common.date"] as LabelKey[]).forEach((k, i) => {
+      cells.push({ ref: `${col(ratioCol + 1 + i)}5`, cell: L(k === "common.day" ? "cmp.dayHead" : k === "common.date" ? "cmp.dateHead" : k), bold: true, box: true },
+        { ref: `${col(ratioCol + 5 + i)}5`, cell: L(k === "common.day" ? "cmp.dayHead" : k === "common.date" ? "cmp.dateHead" : k), bold: true, box: true });
+    });
+    cells.push({ ref: `${col(ratioCol)}6`, cell: ratio(v.ratio), box: true },
+      { ref: `${col(ratioCol + 1)}6`, cell: int(v.curOrders), box: true }, { ref: `${col(ratioCol + 2)}6`, cell: money(v.curSales), box: true },
+      { ref: `${col(ratioCol + 3)}6`, cell: L(weekdayKey(result.currentDate)), box: true }, { ref: `${col(ratioCol + 4)}6`, cell: date(result.currentDate), box: true },
+      { ref: `${col(ratioCol + 5)}6`, cell: int(v.priorOrders), box: true }, { ref: `${col(ratioCol + 6)}6`, cell: money(v.priorSales), box: true },
+      { ref: `${col(ratioCol + 7)}6`, cell: L(weekdayKey(result.priorDate)), box: true }, { ref: `${col(ratioCol + 8)}6`, cell: date(result.priorDate), box: true });
+  };
+  const t = result.total;
+  block(1, 1, L("cmp.grandTotalHead"), { ratio: t.ratio, curOrders: t.currentOrders, curSales: t.currentSales, priorOrders: t.priorOrders, priorSales: t.priorSales });
+  let extra = 44;
+  for (const r of result.rows) {
+    const at = WEEKLY_BLOCKS[r.branch.code] ?? { title: extra, ratio: extra + 1 };
+    if (!WEEKLY_BLOCKS[r.branch.code]) extra += 11;
+    block(at.title, at.ratio, L("cmp.blockTitle", { branch: { ar: r.branch.nameAr, en: r.branch.nameEn } }),
+      { ratio: r.ratio, curOrders: r.current.orders, curSales: r.current.sales, priorOrders: r.prior.orders, priorSales: r.prior.sales });
+  }
+  return {
+    key: "weekly-grid", name: L("cmp.weeklyTab", { month: String(Number(result.currentDate.slice(5, 7))) }), landscape: true,
+    widths: Array(Math.max(42, extra)).fill(11), blocks: [{ kind: "grid", rows: 7, cells }],
+  };
+}
+
 function weekly(input: Extract<ComparisonInput, { mode: "weekly" }>): WorkbookModel {
   const { result } = input;
   const rows: Row[] = result.rows.map((r) => ({
@@ -56,7 +106,7 @@ function weekly(input: Extract<ComparisonInput, { mode: "weekly" }>): WorkbookMo
   });
   return {
     family: "sales_comparison", draft: false, fields: ["CMP-05", "CMP-06", "CMP-07", "CMP-08"],
-    sheets: [{
+    sheets: [weeklyGrid(input), {
       key: "weekly", name: L("cmp.weeklySheet"), landscape: true, widths: [18, 12, 14, 11, 14, 12, 14, 11, 14, 13, 11, 13, 20, 30, 30],
       blocks: [
         { kind: "title", size: "large", cells: [L("cmp.weeklyTitle")] },

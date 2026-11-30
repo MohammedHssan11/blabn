@@ -80,6 +80,47 @@ function FamilyForm({ family, locale, t, branches, names, drafts, today }: {
   );
 }
 
+/**
+ * Phase 11: the sheets Abdo downloads after closing a day, one click each, prefilled from the day
+ * («يوم العمل» links here with ?date=). Same action and checks as the full forms below.
+ */
+function QuickExports({ offered, locale, t, date }: { offered: Array<{ family: Family; branches: string[] }>; locale: Locale; t: Translator; date: string }) {
+  const month = date.slice(0, 7);
+  const items: Array<{ family: Family; mode: "day" | "month" | "week"; fields: Record<string, string>; label: string }> = [
+    { family: "daily_sales", mode: "month", fields: { month }, label: t("exports.quick.dailySales", { month }) },
+    { family: "daily_statement", mode: "day", fields: { date }, label: t("exports.quick.statement", { date }) },
+    { family: "daily_ledger", mode: "day", fields: { date }, label: t("exports.quick.ledger", { date }) },
+    { family: "inventory", mode: "month", fields: { month }, label: t("exports.quick.inventory", { month }) },
+    { family: "sales_comparison", mode: "week", fields: { current: date, prior: addDays(date, -7) }, label: t("exports.quick.comparison", { date }) },
+  ];
+  const available = items.filter((i) => offered.some((o) => o.family === i.family));
+  if (!available.length) return null;
+  return (
+    <section className="card stack" aria-labelledby="quick-sheets" data-section="quick-sheets">
+      <h2 id="quick-sheets">{t("exports.quick.title")}</h2>
+      <form method="get" className="inline">
+        <label>{t("exports.date")} <input type="date" name="date" defaultValue={date} required /></label>
+        <button type="submit" className="secondary">{t("common.show")}</button>
+      </form>
+      <div className="quick-sheets">
+        {available.map((i) => (
+          <form key={i.family} action={requestExportAction} data-form={`quick-${i.family}`}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="family" value={i.family} />
+            <input type="hidden" name="mode" value={i.mode} />
+            <input type="hidden" name="request" value={randomUUID()} />
+            {Object.entries(i.fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+            {(offered.find((o) => o.family === i.family)?.branches ?? []).map((b) => <input key={b} type="hidden" name="branches" value={b} />)}
+            <input type="hidden" name="workbook_locale" value={locale} />
+            <button type="submit" className="quick-sheet"><strong>{t(`exports.family.${i.family}` as MessageKey)}</strong><span>{i.label}</span></button>
+          </form>
+        ))}
+      </div>
+      <p className="legend">{t("exports.quick.hint")}</p>
+    </section>
+  );
+}
+
 export default async function ExportsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -99,6 +140,7 @@ export default async function ExportsPage({ params, searchParams }: { params: Pr
       <h1>{t("exports.title")}</h1>
       <p className="lead">{t("exports.intro")}</p>
       <ResultMessages t={t} error={first(sp.error)} notice={first(sp.notice)} />
+      <QuickExports offered={offered} locale={locale} t={t} date={/^\d{4}-\d{2}-\d{2}$/.test(first(sp.date) ?? "") && (first(sp.date) ?? "") <= today ? (first(sp.date) as string) : today} />
       <section aria-labelledby="new-export">
         <h2 id="new-export">{t("exports.newTitle")}</h2>
         {offered.length === 0 ? <p className="legend" data-empty="families">{t("exports.none")}</p> : offered.map(({ family, branches }) => (

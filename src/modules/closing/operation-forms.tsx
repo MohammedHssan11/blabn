@@ -4,13 +4,14 @@ import type { Locale } from "@/i18n/config";
 import { createTranslator, type Translator } from "@/i18n/dictionary";
 import { formatMad } from "@/i18n/format";
 import { toDecimalString } from "@/lib/money";
+import { PaperCheck } from "@/modules/day/PaperCheck";
 import {
-  DENOMINATIONS, ENTRY_KINDS, SHIFTS, type Change, type Command,
+  DENOMINATIONS, ENTRY_KINDS, type Change, type Command,
   type OperatingData, type OperatingAccount, type Person,
 } from "./operations";
 import { saveOperatingAccount, saveOperatingCommand } from "./operation-actions";
 
-export type OperatingScreen = "daily-close" | "cash-count";
+export type OperatingScreen = "daily-close" | "cash-count" | "day/cashier";
 export interface FormContext {
   locale: Locale;
   screen: OperatingScreen;
@@ -24,19 +25,20 @@ export interface FormContext {
   accounts: OperatingAccount[];
 }
 
-export function OperatingForm({ context, command, change = null, children, target, danger = false }: {
+export function OperatingForm({ context, command, change = null, children, target, danger = false, id }: {
   context: FormContext;
   command: Command;
   change?: Change | null;
   children?: ReactNode;
   target?: string;
   danger?: boolean;
+  id?: string;
 }) {
   const { locale, screen, date, revision } = context;
   const t = createTranslator(locale);
   const action = saveOperatingCommand.bind(null, locale, screen, date, revision, randomUUID(), command, change);
   return (
-    <form className="ops-form" action={action} data-command={command} data-change={change ?? undefined}>
+    <form id={id} className="ops-form" action={action} data-command={command} data-change={change ?? undefined}>
       {children}
       {target ? <input type="hidden" name="target" value={target} /> : null}
       {change ? <label>{t("operations.reason")}<textarea name="reason" maxLength={500} required rows={2} /></label> : null}
@@ -46,8 +48,7 @@ export function OperatingForm({ context, command, change = null, children, targe
 }
 
 function MoneyField({ t, name, value, required }: {
-  t: Translator; name: "openingCash" | "openingCustody" | "morning" | "evening" | "sales" | "posCash" |
-  "card" | "amount" | "originalAmount" | "replacementAmount"; value?: number | null; required?: boolean;
+  t: Translator; name: "amount" | "originalAmount" | "replacementAmount"; value?: number | null; required?: boolean;
 }) {
   return <label>{t(`operations.${name}`)}
     <input name={name} type="text" inputMode="decimal" required={required} maxLength={30}
@@ -56,7 +57,7 @@ function MoneyField({ t, name, value, required }: {
 }
 
 function PersonField({ t, context, role, selected }: {
-  t: Translator; context: FormContext; role: Person["role"]; selected?: Person | null;
+  t: Translator; context: Pick<FormContext, "people" | "actor">; role: Person["role"]; selected?: Person | null;
 }) {
   const name = role === "manager" ? "counter" : "cashier";
   const people = context.people.filter((person) => person.role === role);
@@ -70,30 +71,43 @@ function PersonField({ t, context, role, selected }: {
   </label>;
 }
 
-export function DayFields({ context }: { context: FormContext }) {
+export function DayFields({ context, formId, receipt = false }: {
+  context: Pick<FormContext, "locale" | "people" | "actor" | "data" | "firstDay">;
+  formId: string;
+  receipt?: boolean;
+}) {
   const data = context.data;
   const t = createTranslator(context.locale);
+  const money = (value?: number | null) => value == null ? "" : toDecimalString(value);
+  const figures = [
+    { name: "sales", paper: "Net Sales", label: t("day.cashier.sales"), value: money(data?.sales) },
+    { name: "orders", paper: "Guest Count", label: t("day.cashier.orders"), value: data?.orders ?? "" },
+    { name: "posCash", paper: "Payments · Cash", label: t("day.cashier.cash"), value: money(data?.posCash) },
+    { name: "card", paper: "Payments · Visa", label: t("day.cashier.card"), value: money(data?.card) },
+  ] as const;
   return <>
-    {context.firstDay ? <div className="ops-fields">
-      <MoneyField t={t} name="openingCash" required />
-      <MoneyField t={t} name="openingCustody" required />
-    </div> : null}
-    <div className="ops-fields">
-      <PersonField t={t} context={context} role="cashier" selected={data?.cashier} />
-      <label>{t("operations.shift")}
-        <select name="shift" defaultValue={data?.shift ?? ""}>
-          <option value="">—</option>
-          {SHIFTS.map((shift) => <option key={shift} value={shift}>{t(`operations.shifts.${shift}`)}</option>)}
-        </select>
-      </label>
-      <MoneyField t={t} name="morning" value={data?.morning} />
-      <MoneyField t={t} name="evening" value={data?.evening} />
-      <MoneyField t={t} name="sales" value={data?.sales} />
-      <label>{t("operations.orders")}<input name="orders" inputMode="numeric" defaultValue={data?.orders ?? ""} maxLength={10} /></label>
-      <MoneyField t={t} name="posCash" value={data?.posCash} />
-      <MoneyField t={t} name="card" value={data?.card} />
+    {context.firstDay && !receipt ? <p className="legend" data-first-live-day>{t("operations.goLiveOpening")}</p> : null}
+    <div className={receipt ? "paper-rows" : "ops-fields"}>
+      {figures.map(({ name, label, paper, value }) => (
+        <label key={name} className={receipt ? "paper-row" : undefined}>
+          {receipt ? <span className="paper-key" dir="ltr">{paper}</span> : null}
+          <span>{label}</span>
+          <input name={name} dir="ltr" inputMode={name === "orders" ? "numeric" : "decimal"}
+            autoComplete="off" maxLength={name === "orders" ? 10 : 30} required={receipt}
+            defaultValue={value} autoFocus={receipt && name === "sales"} />
+        </label>
+      ))}
     </div>
+    <PaperCheck formId={formId} locale={context.locale} labels={{
+      ok: t("day.cashier.checkOk"), differs: t("day.cashier.checkDiffers"),
+      waiting: t("day.cashier.checkWaiting"), average: t("day.cashier.average"),
+    }} />
+    <PersonField t={t} context={context} role="cashier" selected={data?.cashier} />
     <label>{t("operations.notes")}<textarea name="notes" defaultValue={data?.notes} maxLength={500} rows={2} /></label>
+    {/* Retain an existing breakdown whenever it still agrees with the daily total. */}
+    <input type="hidden" name="morning" value={money(data?.morning)} />
+    <input type="hidden" name="evening" value={money(data?.evening)} />
+    <input type="hidden" name="shift" value={data?.shift ?? ""} />
   </>;
 }
 

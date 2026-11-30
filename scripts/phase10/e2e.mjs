@@ -90,6 +90,26 @@ async function main() {
   const editor = await makeStaff("P10 Comparison editor", [["alquds", "comparison_editor"], ["bourgogne", "comparison_editor"]]);
   check("the four staff signed in", [cashier, manager, keeper, editor].every((p) => p.status === 303));
 
+  section("0. Go-live: first live business date and reviewed opening balances (Phase 11)");
+  {
+    // The rehearsal starts its live records on 1 October with an empty drawer and custody, set by Abdo's
+    // account through the real go-live page. The cashier cannot open the go-live page.
+    const before = await get(cashier.jar, "/en");
+    check("before go-live the home page says live records have not started", /data-go-live="unset"/.test(before.html));
+    check("the cashier cannot open the go-live page", (await get(cashier.jar, "/en/admin/go-live")).status === 403);
+    const page = await get(admin, "/en/admin/go-live");
+    check("the administrator opens the go-live page", page.status === 200 && /data-form="go-live"/.test(page.html));
+    const blank = await submitForm(http, admin, "/en/admin/go-live", page.html, "go-live",
+      { first_live_date: "2026-10-01", opening_cash: "", opening_custody: "0", evidence: "Phase 10 rehearsal" });
+    check("a blank opening balance is refused (never an assumed zero)", /error=invalid_input/.test(blank.headers.get("location") ?? ""));
+    const saved = await submitForm(http, admin, "/en/admin/go-live", page.html, "go-live",
+      { first_live_date: "2026-10-01", opening_cash: "0", opening_custody: "0", evidence: "Phase 10 rehearsal: synthetic empty drawer and custody" });
+    check("the administrator saves the first live date and balances", /notice=go_live_saved/.test(saved.headers.get("location") ?? ""), saved.headers.get("location") ?? "");
+    const home = await get(cashier.jar, "/ar");
+    check("after sign-in the cashier sees the first live business date", /data-go-live="live"/.test(home.html) && /data-first-live-date="2026-10-01"/.test(home.html));
+    check("the change is in the audit history", psql("select count(*) from public.audit_log where action = 'go_live.saved'") === "1");
+  }
+
   section("1. October and 1–2 November from the existing workbooks, entered once");
   // Every figure below comes from the owner's Daily Sales workbooks. Per day: card V, bank cash H (the later
   // remittance), expenses including the bank deposit G. Cash receipts = sales − V; other expenses = G − H;

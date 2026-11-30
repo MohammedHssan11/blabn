@@ -51,6 +51,8 @@ export type Block =
   | { kind: "title"; cells: Cell[]; size?: "large" | "normal" }
   | { kind: "table"; header: Cell[]; rows: Row[]; fields?: Array<string | null>; main?: boolean }
   | { kind: "kv"; rows: Cell[][] }
+  /** Cells at fixed addresses, to reproduce an original sheet's layout (Phase 11); `rows` is the last row used. */
+  | { kind: "grid"; rows: number; cells: Array<{ ref: string; cell: Cell; bold?: boolean; box?: boolean; size?: number }> }
   | { kind: "gap" };
 
 export interface SheetModel {
@@ -115,6 +117,7 @@ export function valueCells(model: WorkbookModel): Cell[] {
       if (block.kind === "title") visit(block.cells);
       else if (block.kind === "kv") block.rows.forEach(visit);
       else if (block.kind === "table") block.rows.forEach((r) => visit(r.cells));
+      else if (block.kind === "grid") visit(block.cells.map((c) => c.cell));
     }
   }
   return out;

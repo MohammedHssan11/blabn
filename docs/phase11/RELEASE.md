@@ -1,0 +1,25 @@
+# Phase 11 operations handoff
+
+The Workday page brings together cashier figures, sold items, expenses, the cash count, approval, the bank deposit, stock counts, and the daily sheets. The cashier and correction forms use one sales total. The existing revision history preserves earlier entries.
+
+Use this checkout for branch operations. Employee attendance has its own application, database, and release process.
+
+## Local setup
+
+1. Install Node.js 22 or newer and start Docker. Run `npm ci` and `npx supabase start` from the repository root.
+2. Copy `.env.example` to `.env.local`. Use the local project URL, publishable key and server key shown by `npx supabase status`. Set `SITE_URL=http://127.0.0.1:3000` and leave `BALABAN_DEMO_FIXTURES` unset to open the Phase 11 workday.
+3. Create the local System Admin using the [account bootstrap procedure](../phase3/ACCOUNTS_AND_PERMISSIONS.md#bootstrapping-abdo-as-the-first-system-admin). Start the app with `npm run dev`, then sign in at `/ar/sign-in` or `/en/sign-in`.
+4. Use the Go-live settings page to configure a first business day and synthetic opening balances for local testing. [Daily close workflow](../phase4/OPERATING_CLOSE.md)
+
+## Database and checks
+
+The operations release adds these Supabase migrations in order.
+
+- `20261128120000_phase11_go_live.sql` adds the first business date and reviewed opening balances.
+- `20261128130000_phase11_workspace.sql` adds audited reference figures and saves an entire Product Mix section together.
+
+Run `npm run check` for types, unit tests and the production build. On a disposable local Supabase stack, run `npm run db:check:phase11` and `node scripts/phase3/db-check.mjs phase11_workspace_checks.sql`. The browser workflow scripts in `scripts/phase4/` and `scripts/phase11/` use an isolated test database.
+
+## Live branch acceptance
+
+Abdo’s walkthrough, the first day and reviewed opening balances, and validation of the hosted web app on the branch’s devices are pending. The carry-forward decisions for cash and counted stock and the recipe approvals are recorded in the [handover](../HANDOFF.md).

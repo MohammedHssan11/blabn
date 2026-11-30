@@ -215,54 +215,62 @@ describe("calculation rules from saved values", () => {
     const rows = table(model, "daily_sales").rows;
     expect(rows).toHaveLength(31); // 30 days of November and the total
     const [d1, d2, d3, d4, d5] = rows;
-    expect(d1!.cells[2]).toEqual({ t: "money", v: null }); // no close: blank, not 0
-    expect(d2!.cells[2]).toEqual({ t: "money", v: 100000 });
-    expect(d2!.cells[4]).toEqual({ t: "money", v: 10000 }); // 1,000 / 10 = 100.00
-    expect(d2!.cells[6]).toEqual({ t: "money", v: 60300 });
-    expect(d3!.cells[2]).toEqual({ t: "money", v: null }); // draft not included in a final file
-    expect(d3!.cells[10]).toEqual({ t: "label", k: "dayState.excluded_draft" });
-    expect(d4!.cells[2]).toEqual({ t: "money", v: 0 }); // a recorded zero stays 0
-    expect(d4!.cells[4]).toEqual({ t: "money", v: null }); // zero orders: no average
-    expect(d5!.cells[10]).toEqual({ t: "label", k: "dayState.corrected" });
+    expect(d1!.cells[1]).toEqual({ t: "money", v: null }); // no close: blank, not 0
+    expect(d2!.cells[1]).toEqual({ t: "money", v: 100000 });
+    expect(d2!.cells[3]).toEqual({ t: "money", v: 10000 }); // 1,000 / 10 = 100.00
+    expect(d2!.cells[7]).toEqual({ t: "money", v: 60300 });
+    expect(d3!.cells[1]).toEqual({ t: "money", v: null }); // draft not included in a final file
+    expect(d3!.cells[11]).toEqual({ t: "label", k: "dayState.excluded_draft" });
+    expect(d4!.cells[1]).toEqual({ t: "money", v: 0 }); // a recorded zero stays 0
+    expect(d4!.cells[3]).toEqual({ t: "money", v: null }); // zero orders: no average
+    expect(d5!.cells[11]).toEqual({ t: "label", k: "dayState.corrected" });
     const total = rows[30]!;
     // 100000 + 0 + 30000 = 130000 over 10 + 0 + 2 = 12 orders: 10833 (not the mean of the daily averages, 12500)
-    expect(total.cells[2]).toEqual({ t: "money", v: 130000 });
-    expect(total.cells[3]).toEqual({ t: "int", v: 12 });
-    expect(total.cells[4]).toEqual({ t: "money", v: 10833 });
-    expect(total.cells[9]).toEqual({ t: "ratio", v: 4615 }); // 60000 / 130000
-    expect(total.cells[10]).toEqual({ t: "label", k: "common.daysIncluded", p: { n: 3, of: 5 } });
+    expect(total.cells[1]).toEqual({ t: "money", v: 130000 });
+    expect(total.cells[2]).toEqual({ t: "int", v: 12 });
+    expect(total.cells[3]).toEqual({ t: "money", v: 10833 });
+    expect(total.cells[10]).toEqual({ t: "ratio", v: 4615 }); // 60000 / 130000
+    expect(total.cells[11]).toEqual({ t: "label", k: "common.daysIncluded", p: { n: 3, of: 5 } });
   });
 
   it("Daily Sales with drafts includes the draft day, marked", () => {
     const rows = table(buildDailySales(dailyInput({ mode: "month", month: "2026-11" }, true)), "daily_sales").rows;
-    expect(rows[2]!.cells[2]).toEqual({ t: "money", v: 50000 });
+    expect(rows[2]!.cells[1]).toEqual({ t: "money", v: 50000 });
     expect(rows[2]!.style).toBe("draft");
-    expect(rows[30]!.cells[3]).toEqual({ t: "int", v: 16 });
+    expect(rows[30]!.cells[2]).toEqual({ t: "int", v: 16 });
   });
 
   it("Statement shows the saved reconciliation and the later remittance on its own line", () => {
     const model = buildDailyStatement(dailyInput({ mode: "day", date: "2026-11-02" }));
     expect(model.sheets).toHaveLength(1);
     const sheet = model.sheets[0]!;
+    expect(sheet.name).toEqual({ t: "text", v: "2" }); // tab named by the day, as in the original workbook
+    const grid = sheet.blocks.find((b) => b.kind === "grid") as Extract<SheetModel["blocks"][number], { kind: "grid" }>;
+    const at = new Map(grid.cells.map((c) => [c.ref, c.cell]));
+    expect(at.get("G15")).toEqual({ t: "label", k: "st.countedCash" });
+    expect(at.get("I15")).toEqual({ t: "money", v: 60300 });
+    expect(at.get("I17")).toEqual({ t: "money", v: 300 });
+    expect(at.get("I23")).toEqual({ t: "money", v: 100300 });
     const kv = sheet.blocks.filter((b) => b.kind === "kv").at(-1) as Extract<SheetModel["blocks"][number], { kind: "kv" }>;
     const byKey = new Map(kv.rows.map((r) => [(r[0] as { k: string }).k, r[1]]));
-    expect(byKey.get("st.countedCash")).toEqual({ t: "money", v: 60300 });
     expect(byKey.get("st.expected")).toEqual({ t: "money", v: 60000 });
-    expect(byKey.get("st.variance")).toEqual({ t: "money", v: 300 });
     expect(byKey.get("st.laterRemittance")).toEqual({ t: "money", v: 60300 });
     expect(byKey.get("st.expensesAtCount")).toEqual({ t: "money", v: 10000 }); // 100300 − 60300 − 30000
-    const lines = (sheet.blocks.find((b) => b.kind === "table") as Extract<SheetModel["blocks"][number], { kind: "table" }>).rows;
-    expect(lines.some((r) => r.cells.some((c) => c.t === "text" && c.v === "reversed"))).toBe(false); // reversed entries are not effective
+    expect(grid.cells.some((c) => c.cell.t === "text" && c.cell.v === "reversed")).toBe(false); // reversed entries are not effective
   });
 
   it("Yawmeya: cash ledger from opening to closing; cancellations hold no contact field", () => {
     const model = buildDailyLedger(dailyInput({ mode: "day", date: "2026-11-02" }));
-    const cash = table(model, "2026-11-02", 0).rows;
-    expect(cash[0]!.cells[3]).toEqual({ t: "money", v: 0 });
-    expect(cash.at(-1)!.cells[3]).toEqual({ t: "money", v: 60300 });
-    const cancellations = table(model, "2026-11-02", 3);
-    expect(cancellations.header).toHaveLength(7);
-    expect(cancellations.rows[0]!.cells[2]).toEqual({ t: "text", v: "+212600000000", user: true }); // order reference, literal text
+    const sheet = model.sheets[0]!;
+    expect(sheet.name).toEqual({ t: "text", v: "2" });
+    const grid = sheet.blocks.find((x) => x.kind === "grid") as Extract<SheetModel["blocks"][number], { kind: "grid" }>;
+    const at = new Map(grid.cells.map((c) => [c.ref, c.cell]));
+    expect(at.get("D42")).toEqual({ t: "label", k: "lg.opening" });
+    expect(at.get("E42")).toEqual({ t: "money", v: 0 });
+    expect(at.get("E45")).toEqual({ t: "money", v: 60300 }); // the application's book balance (current D-1 rule)
+    expect(at.get("M25")).toEqual({ t: "text", v: "+212600000000", user: true }); // order reference, literal text
+    expect(grid.cells.filter((c) => /^[A-Z]24$/.test(c.ref))).toHaveLength(9); // I24:Q24, no customer contact columns
+    expect(at.get("R24")).toBeUndefined();
   });
 
   it("Weekly comparison: the total ratio is summed current ÷ summed prior, with coverage", () => {
@@ -313,6 +321,23 @@ describe("calculation rules from saved values", () => {
     expect(dev.cells.at(-2)).toEqual({ t: "qty", v: { num: "-1", den: "3" } });
     expect(table(month, "mix").rows[1]!.cells[1]).toEqual({ t: "label", k: "inv.mixLocked" });
     expect(table(month, "mix").rows[2]!.cells[1]).toEqual({ t: "label", k: "inv.mixDraft" }); // an unlocked Product Mix is not included
+  });
+
+  it("Inventory day tab follows Abdo's «شيت جرد» columns: book AB, count AC (blank when not counted), deviation AD", () => {
+    const model = buildInventory(inventoryInput({ mode: "day", date: "2026-11-02" }));
+    const tab = model.sheets[0]!;
+    expect(tab.name).toEqual({ t: "text", v: "2" });
+    const grid = tab.blocks[0] as Extract<SheetModel["blocks"][number], { kind: "grid" }>;
+    const at = new Map(grid.cells.map((c) => [c.ref, c.cell]));
+    expect([at.get("M6"), at.get("AB6"), at.get("AC6"), at.get("AD6")]).toEqual(["M6", "AB6", "AC6", "AD6"].map((c) => ({ t: "label", k: `inv.tab.${c}` })));
+    expect(at.get("M7")).toEqual({ t: "label", k: "inv.kind.ingredient" });
+    // Component A on row 8: opening 10, received 5, available 15, consumption 4, book 11, counted 10, deviation −1.
+    expect([at.get("P8"), at.get("Q8"), at.get("U8"), at.get("V8"), at.get("AB8"), at.get("AC8"), at.get("AD8")].map((c) => (c as { v: { num: string } }).v.num))
+      .toEqual(["10", "5", "15", "4", "11", "10", "-1"]);
+    expect(at.get("AC9")).toEqual({ t: "qty", v: { num: "0", den: "1" } }); // B counted zero
+    expect(at.get("AC11")).toEqual({ t: "qty", v: null }); // C (packaging, after its heading on row 10) not counted: blank
+    const month = buildInventory(inventoryInput({ mode: "month", month: "2026-11" }));
+    expect(month.sheets.map((s) => (s.name as { v?: string }).v).filter(Boolean)).toContain("2");
   });
 
   it("fractions render exactly or with a note", () => {

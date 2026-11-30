@@ -139,9 +139,32 @@ try {
   const { client } = await directSession(env, manager.email, manager.password);
   const cashierSession = await directSession(env, cashier.email, cashier.password);
 
+  // Phase 11: the first live day needs the reviewed go-live settings (first live date and balances).
+  psql(`insert into public.operating_go_live (branch_id, first_live_date, opening_cash, opening_custody, evidence, revision, updated_by)
+    select id, '${test.day}', 0, 0, 'Phase 4 browser check: synthetic opening', 1, '${manager.id}' from public.branches where code = 'maarif';`);
   await en.goto(`${base}/en/daily-close?date=${test.day}`);
-  await save(en, "save", { openingCash: 0, openingCustody: 0, sales: test.sales, posCash: test.cash, card: test.card, orders: 10 });
+  check("the first live day shows the go-live balances", await en.locator("[data-go-live]").count() === 1);
+  await save(en, "save", { sales: test.sales, posCash: test.cash, card: test.card, orders: 10 });
   check("cashier opened the business day", await en.locator("[data-day-state]").getAttribute("data-day-state") === "draft");
+  if (!reference) {
+    const draft = (await report(client, test.day)).day;
+    const seeded = await cashierSession.client.rpc("app_operating_command", {
+      p_branch: "maarif", p_date: test.day, p_command: "save", p_expected_revision: draft.revision, p_request: randomUUID(),
+      p_payload: { sales: draft.data.sales, posCash: draft.data.posCash, card: draft.data.card, orders: draft.data.orders,
+        cashier: cashier.id, morning: 40000, evening: 60000, shift: "both" },
+    });
+    assert.equal(seeded.error, null, "Legacy sales breakdown fixture was saved");
+    await en.reload();
+    await save(en, "save", { orders: 11 });
+    const edited = (await report(client, test.day)).day.data;
+    check("editing the draft preserves a compatible legacy breakdown", edited.orders === 11 && edited.morning === 40000 && edited.evening === 60000);
+
+    await en.goto(`${base}/en?date=${test.day}`);
+    check("cashier checklist omits inventory and protected report links", await en.locator('[data-step="product_mix"], [data-step="stock_count"], [data-step="sheets"]').count() === 0);
+    await en.locator('[data-step="expenses"] a').click();
+    await en.waitForURL(/\/daily-close\?.*section=entries/);
+    check("expense shortcut opens the actual form", await en.locator('#entries[open] form[data-command="entry"]').isVisible());
+  }
   const account = await openForm(en, "entry");
   const accountId = await account.locator('select[name="account"] optgroup').first().locator("option").first().getAttribute("value");
   await save(en, "entry", { kind: "cash_expense", amount: test.expense, account: accountId, local: test.day + "T21:00" });
@@ -180,6 +203,20 @@ try {
     check("same manager approved the correction with revision history", (await report(client, test.day)).day.history[0].command === "approve");
     const historicalCsv = await en.request.get(`${base}/api/exports/daily-close-draft?date=${test.day}&basis=${afterRemit.basis}`);
     check("the previously exported basis remains byte-identical", (await originalCsv.text()) === (await historicalCsv.text()));
+
+    await ar.goto(`${base}/ar/day/cashier?date=${test.day}`);
+    await ar.locator('a[href$="section=edit-day#edit-day"]').click();
+    await ar.waitForURL(/section=edit-day/);
+    const correctedForm = ar.locator('#edit-day[open] form[data-change="save"]');
+    check("correction opens directly and asks for a daily total", await correctedForm.isVisible()
+      && await correctedForm.locator('input[name="sales"]').isVisible()
+      && await correctedForm.locator('[name="morning"]:not([type="hidden"]), [name="evening"]:not([type="hidden"]), select[name="shift"]').count() === 0);
+    await save(ar, "propose", { sales: "1100", posCash: "800", card: "300", reason: "Daily total correction" }, "save");
+    const proposed = (await report(client, test.day)).day.proposal?.data;
+    check("correcting the total clears an incompatible breakdown from the new revision", proposed?.sales === 110000 && proposed.morning === null && proposed.evening === null);
+    await save(ar, "approve");
+    const earlier = (await report(client, test.day, afterRemit.basis)).day.data;
+    check("historical revision still holds its original breakdown", earlier.sales === 100000 && earlier.morning === 40000 && earlier.evening === 60000);
 
     const rpc = (request) => cashierSession.client.rpc("app_operating_command", {
       p_branch: "maarif", p_date: test.next, p_command: "save", p_expected_revision: 0, p_request: request,

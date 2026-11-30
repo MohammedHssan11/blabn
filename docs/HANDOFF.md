@@ -1,5 +1,7 @@
 # Handover record
 
+For the Phase 11 branch operations release, see the [developer handoff](phase11/RELEASE.md) for the Workday workspace, local setup, and migration list.
+
 Read this first in every session, then compare it with the actual repository state (`git status`, `git log -3`, `git fetch` and the PR list) before continuing. Update it after each meaningful task and before ending a session.
 
 _Last updated: 26 November 2026. [Phase 10](#phase-10-status) and the [Phases 6–10 audit](#independent-audit-of-phases-610-26-november-2026) are merged; both the local and hosted databases are at migration `20261128090000`. **Abdo's acceptance walkthrough is still pending.** At the last staff check on 25 November, no production staff account existed; provision and verify Abdo before Excel export designation. See the [hosted deployment record](#hosted-deployment)._

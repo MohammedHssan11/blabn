@@ -9,6 +9,11 @@ import { ResultMessages } from "@/components/Messages";
 import { ALL_BRANCH_CODES, OPERATING_BRANCH_CODE } from "@/modules/access/catalog";
 import { requireAccess } from "@/modules/access/guard";
 import { holds } from "@/modules/access/session";
+import { readGoLive } from "@/modules/golive/data";
+import { GoLiveBanner } from "@/modules/golive/ui";
+import { isBusinessDate } from "@/lib/dates";
+import { readDay } from "@/modules/day/data";
+import { DayWorkspace } from "@/modules/day/DayWorkspace";
 
 export default async function HomePage({
   params,
@@ -23,6 +28,22 @@ export default async function HomePage({
   // Any active staff member may open the home page; the cards below list only what they hold.
   const access = await requireAccess({ locale, path: `/${locale}` });
   const t = createTranslator(locale);
+
+  // Phase 11: the manager workspace. Everyone who works with the day opens on «يوم العمل».
+  if (!usesDemoFixtures() && holds(access, "daily_close.view", OPERATING_BRANCH_CODE)) {
+    const requested = first(sp.date);
+    const data = await readDay(access, isBusinessDate(requested) ? requested : null);
+    return (
+      <>
+        <ResultMessages t={t} error={first(sp.error)} notice={first(sp.notice)} />
+        <DayWorkspace locale={locale} access={access} data={data} />
+      </>
+    );
+  }
+
+  // Phase 11: the first live business date is shown after sign-in to everyone who works with the day.
+  const goLive = holds(access, "daily_close.view", OPERATING_BRANCH_CODE) || holds(access, "admin.config.manage")
+    ? await readGoLive() : null;
 
   const shortcuts = [
     ...(holds(access, "daily_close.view", OPERATING_BRANCH_CODE)
@@ -58,6 +79,7 @@ export default async function HomePage({
         <p>{t("home.welcome", { name: access.fullName })}</p>
       </header>
       <ResultMessages t={t} notice={first(sp.notice)} />
+      {goLive ? <GoLiveBanner goLive={goLive} locale={locale} t={t} manage={holds(access, "admin.config.manage")} /> : null}
 
       {shortcuts.length > 0 ? (
         <section className="workspace-section" aria-labelledby="shortcuts-title">

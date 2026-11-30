@@ -157,6 +157,17 @@ function renderSheet(wb: ExcelJS.Workbook, sheet: SheetModel, options: RenderOpt
   let r = 1;
   for (const block of sheet.blocks) {
     if (block.kind === "gap") { r += 1; continue; }
+    if (block.kind === "grid") {
+      for (const g of block.cells) {
+        const target = ws.getCell(g.ref);
+        writeCell(target, g.cell, locale);
+        target.font = { name: FONT, size: g.size ?? 10, bold: !!g.bold };
+        if (g.box) target.border = THIN;
+        target.alignment = { vertical: "middle", ...(target.alignment ?? {}) };
+      }
+      r = Math.max(r, block.rows + 1);
+      continue;
+    }
     if (block.kind === "title") {
       const row = ws.getRow(r);
       block.cells.forEach((cell, i) => writeCell(row.getCell(i + 1), cell, locale));
@@ -226,6 +237,7 @@ export function labelKeysOf(sheets: SheetModel[]): LabelKey[] {
       if (block.kind === "title") block.cells.forEach(visit);
       else if (block.kind === "kv") block.rows.forEach((row) => row.forEach(visit));
       else if (block.kind === "table") { block.header.forEach(visit); block.rows.forEach((row) => row.cells.forEach(visit)); }
+      else if (block.kind === "grid") block.cells.forEach((c) => visit(c.cell));
     }
   }
   return [...keys].filter((key) => key in LABELS);
