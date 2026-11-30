@@ -38,7 +38,13 @@ function buildPayload(command: Command, change: Change | null, form: FormData): 
   if (change) Object.assign(data, { change, reason: value("reason") });
   switch (change ?? command) {
     case "save":
-      for (const name of ["sales", "morning", "evening", "posCash", "card", "openingCash", "openingCustody"]) money(name);
+      for (const name of ["sales", "morning", "evening", "posCash", "card"]) money(name);
+      if (typeof data.morning === "number" && typeof data.evening === "number" && typeof data.sales === "number"
+          && data.morning + data.evening !== data.sales) {
+        // A corrected total cannot use the old breakdown. Prior revisions retain it.
+        data.morning = null;
+        data.evening = null;
+      }
       Object.assign(data, { cashier: value("cashier"), shift: value("shift"), notes: value("notes"), orders: integer("orders") });
       break;
     case "count": {
@@ -69,7 +75,7 @@ function buildPayload(command: Command, change: Change | null, form: FormData): 
 }
 
 export async function saveOperatingCommand(
-  locale: Locale, screen: "daily-close" | "cash-count", date: string, revision: number,
+  locale: Locale, screen: "daily-close" | "cash-count" | "day/cashier", date: string, revision: number,
   request: string, command: Command, change: Change | null, form: FormData,
 ) {
   if (!isLocale(locale) || !isBusinessDate(date)) throw new Error("Invalid daily close route.");
@@ -93,7 +99,9 @@ export async function saveOperatingCommand(
   });
   if (result.error) {
     const code = result.error.code;
+    // CT110, CT111 and CT113: the Phase 11 first live date and reviewed opening balances.
     const error = code === "40001" ? "conflict" : code === "23505" ? "duplicate" : code === "42501" ? "denied"
+      : code === "CT110" ? "go_live_unset" : code === "CT111" ? "go_live_before_date" : code === "CT113" ? "go_live_opening"
       : code.startsWith("22") ? "invalid" : "unavailable";
     redirect(`${base}&error=${error}`);
   }

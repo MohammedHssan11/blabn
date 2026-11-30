@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/dictionary";
 import { formatEventDateTime } from "@/i18n/format";
+import { readLocalTimes } from "@/lib/database-time";
 import { first, type SearchParams } from "@/lib/search-params";
 import { AccessMatrix, selectionOf } from "@/components/AccessMatrix";
 import { AuditTable } from "@/components/AuditTable";
@@ -18,7 +19,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: isLocale(locale) ? createTranslator(locale)("staff.title") : undefined };
 }
 
-const AUDIT_TIMEZONE = "Africa/Casablanca";
 
 export default async function StaffDetailPage({
   params,
@@ -36,6 +36,8 @@ export default async function StaffDetailPage({
   const [staff, branches] = await Promise.all([getStaff(id), listBranches()]);
   if (!staff) notFound();
   const history = await listAudit({ targetId: staff.userId, limit: 30 });
+  // The database's wall-clock time (the time-zone authority), not the Node.js build's.
+  const [disabledLocal] = staff.disabledAt ? await readLocalTimes([staff.disabledAt]) : [null];
 
   return (
     <>
@@ -81,7 +83,7 @@ export default async function StaffDetailPage({
           </p>
           {!staff.isActive && staff.disabledAt ? (
             <p className="legend" style={{ marginTop: 0 }}>
-              {t("staff.disabledOn", { date: formatEventDateTime(staff.disabledAt, locale, AUDIT_TIMEZONE) })}
+              {t("staff.disabledOn", { date: formatEventDateTime(disabledLocal ? `${disabledLocal}:00Z` : null, locale, "UTC") })}
               {staff.disabledReason ? ` · ${t("staff.disabledReason", { reason: staff.disabledReason })}` : ""}
             </p>
           ) : null}

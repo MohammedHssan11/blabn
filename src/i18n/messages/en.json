@@ -25,7 +25,13 @@
     "stock": "Stock",
     "comparisonEntry": "Comparison entry",
     "replenishment": "Replenishment",
-    "exports": "Excel reports"
+    "exports": "Excel reports",
+    "goLive": "Go-live",
+    "day": "Workday",
+    "orders": "Orders",
+    "sheets": "Sheets",
+    "productMix": "Product Mix (detail)",
+    "more": "More"
   },
   "common": {
     "blank": "Blank",
@@ -484,7 +490,16 @@
     "export_failed": "The workbook could not be built or stored. Nothing was marked complete. You can retry.",
     "export_busy": "This export is being built right now. Refresh in a moment.",
     "export_not_found": "That export does not exist or is not yours.",
-    "export_request_reused": "This form was already used for a different export. Reload the page and try again."
+    "export_request_reused": "This form was already used for a different export. Reload the page and try again.",
+    "go_live_stale": "The go-live settings changed while you were editing. Review the saved values and try again.",
+    "go_live_locked": "The first live day has been saved, so the first live date and opening balances can no longer change.",
+    "go_live_before_date": "This date is before the first live business date, so nothing can be recorded on it.",
+    "go_live_comparison_date": "The operating branch's first live date is set on the go-live page.",
+    "reference_stale": "The sheet figures changed while you were editing. Reload and try again.",
+    "mix_zero_quantity": "An item has quantity zero: leave the row blank when the item did not sell.",
+    "mix_duplicate_name": "The same item is typed twice in the section.",
+    "mix_no_lines": "The section has no items.",
+    "mix_net_sales_required": "Type the cashier receipt figures first (net sales)."
   },
   "notices": {
     "created": "The account was created. Give the temporary password to the person privately.",
@@ -522,7 +537,12 @@
     "po_replayed": "This form was already sent. Nothing new was saved.",
     "po_settings_saved": "Settings saved.",
     "export_complete": "The workbook is ready and stored privately.",
-    "export_replayed": "This form was already sent: here is the same export, not a second copy."
+    "export_replayed": "This form was already sent: here is the same export, not a second copy.",
+    "go_live_saved": "The first live date and opening balances were saved.",
+    "reference_saved": "The sheet figures are saved for comparison.",
+    "mix_section_saved": "The section is saved.",
+    "timesheet_leave_marked": "The day is marked as leave.",
+    "timesheet_leave_cleared": "The leave is cleared (the earlier mark stays in the history)."
   },
   "warnings": {
     "auth_not_updated": "The change was saved, but the sign-in service did not confirm it. Every request from this person is already refused; try the same action again to finish."
@@ -561,7 +581,7 @@
       },
       "attendance_kiosk": {
         "name": "Attendance Kiosk",
-        "description": "Future: creates attendance events for its own branch only."
+        "description": "Records verified check-ins and check-outs for its own branch only."
       }
     },
     "permission": {
@@ -709,7 +729,25 @@
       "purchase_order_import_legacy": "Legacy purchase order imported",
       "replenishment_settings_changed": "Replenishment settings changed",
       "replenishment_item_settings_changed": "Item replenishment settings changed",
-      "replenishment_source_settings_changed": "Source replenishment settings changed"
+      "replenishment_source_settings_changed": "Source replenishment settings changed",
+      "go_live_saved": "First live date and opening balances saved",
+      "daily_close_save": "Daily close draft saved",
+      "daily_close_count": "Cash count recorded",
+      "daily_close_entry": "Ledger entry recorded",
+      "daily_close_cancel_order": "Order cancellation recorded",
+      "daily_close_reverse_entry": "Ledger entry reversed",
+      "daily_close_reverse_cancellation": "Order cancellation reversed",
+      "daily_close_submit": "Day submitted for review",
+      "daily_close_return": "Day returned to draft",
+      "daily_close_close": "Day closed",
+      "daily_close_propose": "Correction proposed",
+      "daily_close_approve": "Correction approved",
+      "daily_close_reject": "Correction rejected",
+      "daily_close_late_remittance": "Bank remittance recorded after close",
+      "operating_account_saved": "Ledger account saved",
+      "report_export_request": "Excel report requested",
+      "report_export_complete": "Excel report completed",
+      "daily_close_reference_saved": "Sheet figures saved for comparison"
     }
   },
   "forbidden": {
@@ -839,7 +877,10 @@
       "conflict": "This day changed while you were editing. Review the latest figures and try again.",
       "duplicate": "This deposit or request reference is already recorded.",
       "denied": "You no longer have permission to make this change.",
-      "unavailable": "The day could not be saved. Try again."
+      "unavailable": "The day could not be saved. Try again.",
+      "go_live_unset": "Live daily records have not started: the first live business date and opening balances are not set yet.",
+      "go_live_before_date": "This date is before the first live business date, or the first live day has not been saved yet. Start with the first live business date.",
+      "go_live_opening": "The opening balances come from the go-live settings. Reload the page and save again."
     },
     "saved": "The change was saved.",
     "postedTotals": "Posted totals",
@@ -853,7 +894,8 @@
     "enterEntry": "Add ledger entry",
     "enterCancellation": "Add cancellation",
     "history": "Revision history",
-    "download": "Download the day and its report basis (CSV)"
+    "download": "Download the day and its report basis (CSV)",
+    "goLiveOpening": "This is the first live day. It opens with the reviewed balances from the go-live settings."
   },
   "catalog": {
     "title": "Catalog and recipes",
@@ -1573,10 +1615,10 @@
     "none": "You have no report you may export.",
     "family": {
       "sales_comparison": "Sales comparison",
-      "daily_sales": "Daily Sales Maarief",
+      "daily_sales": "Daily Sales — Maarif",
       "daily_statement": "Daily statement",
-      "daily_ledger": "Yawmeya (daily ledger)",
-      "inventory": "Inventory and replenishment"
+      "daily_ledger": "Daily ledger (Yawmeya)",
+      "inventory": "Inventory and order sheet"
     },
     "familyHint": {
       "sales_comparison": "Al Quds, Maarif, Bourgogne and their total: one weekday against the same weekday, or a month against the previous month.",
@@ -1643,6 +1685,281 @@
       "refused": "Refused (no permission)"
     },
     "notAllowed": "You no longer hold the permission for this report, so the file cannot be downloaded.",
-    "immutable": "This file is kept exactly as it was built. A later correction appears only in a new export."
+    "immutable": "This file is kept exactly as it was built. A later correction appears only in a new export.",
+    "quick": {
+      "title": "Sheets for the day",
+      "hint": "Each button builds the file from saved data; it appears below under «My files» when ready (seconds). Days not closed yet stay blank in the file, never zero.",
+      "dailySales": "month {month}",
+      "statement": "day {date}",
+      "ledger": "day {date}",
+      "inventory": "month {month}",
+      "comparison": "{date} vs the same weekday a week earlier"
+    }
+  },
+  "goLive": {
+    "title": "First live day and opening balances",
+    "intro": "At handover, set the first business date the branch records live in this application, and the opening cash and purchasing-custody balances reviewed for that date. You can change them until the first live day is saved; every change is kept in the audit history.",
+    "lockedTitle": "Settings locked",
+    "locked": "The first live day ({date}) has been saved, so these settings can no longer change. A wrong opening balance is offset by a correction of that day, which keeps the original.",
+    "firstLiveDate": "First live business date",
+    "firstLiveDateNote": "Today's business date is {today}. A later date is allowed if the branch starts later. Days before this date stay out of the live records.",
+    "openingCash": "Opening cash in the drawer (MAD)",
+    "openingCustody": "Opening purchasing custody (MAD)",
+    "balancesNote": "Enter the reviewed physical amounts for the start of the first live day. Zero is a real amount; a blank is not accepted.",
+    "evidence": "Source and review note",
+    "evidenceNote": "Which reviewed sheet or count the figures come from, who counted, and who checked them. Do not enter customer details.",
+    "savedTitle": "Saved settings",
+    "updated": "Last saved",
+    "revision": "revision {n}",
+    "nextTitle": "On the first live date",
+    "next": {
+      "stock": "Enter the reviewed opening stock, item by item with its unit:",
+      "orders": "Enter each purchase order still outstanding, with its expected receipt date:",
+      "audit": "Check the saved settings in the audit history:"
+    },
+    "banner": {
+      "title": "First live day:",
+      "unset": "not set yet. Live daily records cannot start until Abdo sets the first live business date and the opening balances.",
+      "upcoming": "{date}. Live daily records start on that date.",
+      "today": "today, {date}.",
+      "live": "{date}. Live records run from that date.",
+      "balances": "Reviewed opening balances: cash {cash}, purchasing custody {custody}.",
+      "manage": "Go-live settings"
+    }
+  },
+  "connection": {
+    "offline": "No connection. Nothing can be saved now. When the connection returns, check that your last save appears on the page before you send it again.",
+    "restored": "Connection restored. Reload the page to see the latest saved figures before you continue."
+  },
+  "day": {
+    "eyebrow": "{branch} branch",
+    "title": "Workday",
+    "today": "Today",
+    "notStarted": "Not started",
+    "cutoff": "The business day ends at {time} branch time.",
+    "afterMidnight": "The calendar date is {calendar}. The workday for {date} runs until {time}.",
+    "progress": "{done} of {total} steps",
+    "doneSheets": "Download the day’s sheets",
+    "otherDay": "Another day",
+    "previous": "Previous day",
+    "backToday": "Today",
+    "next": "Next day",
+    "checklist": "Steps of the day",
+    "open": "Open",
+    "lastSaved": "Last saved by {who} · {at}",
+    "backToDay": "Back to the workday",
+    "state": {
+      "done": "Done",
+      "todo": "To do",
+      "attention": "Needs review",
+      "waiting": "Waiting for an earlier step",
+      "optional": "As needed"
+    },
+    "step": {
+      "cashier": {
+        "title": "Cashier receipt figures",
+        "done": "Sales, orders, cash and card are saved.",
+        "partial": "Some receipt figures are missing.",
+        "todo": "Type the figures from the Orders Summary paper."
+      },
+      "product_mix": {
+        "title": "Sold items (Product Mix)",
+        "locked": "Reconciled and locked.",
+        "reconciled": "Reconciled ({lines} items) — locking and posting remain.",
+        "notReconciled": "{lines} items saved — totals do not reconcile yet.",
+        "todo": "Type the sections from the Products Mix paper."
+      },
+      "expenses": {
+        "title": "Expenses and receipts",
+        "some": "{n} entries saved.",
+        "none": "No expenses saved for this day."
+      },
+      "cash_count": {
+        "title": "Cash count",
+        "done": "Counted before the deposit.",
+        "todo": "Count the denominations before the bank deposit.",
+        "waitingCashier": "After the cashier figures."
+      },
+      "review": {
+        "title": "Review and close",
+        "waiting": "After the cashier figures and the cash count.",
+        "corrected": "Closed and corrected.",
+        "closed": "The day is closed.",
+        "awaiting": "Waiting for your review and close.",
+        "submit": "Submit the day and close it.",
+        "proposal": "A correction waits for your approval."
+      },
+      "remittance": {
+        "title": "Bank deposit",
+        "done": "Deposit recorded.",
+        "todo": "Record the deposit with its slip number.",
+        "waiting": "After the close."
+      },
+      "stock_count": {
+        "title": "Stock count",
+        "none": "No items are due for counting today.",
+        "done": "Every due item is counted.",
+        "missing": "{missing} of {due} items not counted yet (blank is not zero)."
+      },
+      "sheets": {
+        "title": "Sheets",
+        "ready": "Ready to download.",
+        "waiting": "After the day is closed."
+      }
+    },
+    "cash": {
+      "title": "Cash drawer",
+      "none": "No figures for this day yet.",
+      "salesCash": "Cash sales (receipt)",
+      "bookOpening": "Opening balance (book)",
+      "expenses": "Paid out of the drawer",
+      "expected": "Expected at the count",
+      "counted": "Counted in the drawer",
+      "variance": "Variance (over + / short −)",
+      "remitted": "Bank deposit",
+      "physicalAfter": "Left in the drawer after the deposit",
+      "bookClosing": "Book balance at the end of the day",
+      "notCounted": "The drawer is not counted yet: no variance (not zero).",
+      "bookVsPhysical": "The book balance differs from the cash actually left: the app carries the book balance to the next day (the rule approved today). Should the next day open with the book balance or the physical cash? That decision waits for Abdo."
+    },
+    "issues": "Needs your attention",
+    "issue": {
+      "openEarlier": "Earlier days are not closed: {dates}.",
+      "varianceLarge": "Large cash variance: {v}",
+      "varianceLargeHint": "Usually the cash/card split on the receipt differs from what was counted and deposited. Check the receipt figures, the count and the deposit.",
+      "varianceSmall": "Small cash variance: {v}",
+      "sheetsDiffer": "{n} figures differ between the app and the sheets",
+      "mix": "Product Mix: {n} notes on the totals",
+      "blockedLines": "{n} Product Mix items have no approved recipe mapping yet",
+      "blockedLinesHint": "They are not deducted from stock until the mapping and recipe are approved.",
+      "review": "Review items",
+      "proposal": "A correction waits for approval.",
+      "cancellations": "{n} cancelled orders recorded for this day.",
+      "none": "Nothing to review for this day."
+    },
+    "compare": {
+      "title": "Compare with the sheets",
+      "intro": "Type your sheets' figures for this day (during the parallel trial) to see any difference beside the app's figures. They are for comparison only: they change no cash, stock or report.",
+      "measure": "Measure",
+      "app": "App",
+      "none": "No sheet figures recorded for this day.",
+      "enter": "Record a sheet's figures",
+      "enterHint": "Type what the sheet shows; leave a field blank when the sheet does not have it.",
+      "locationHint": "e.g. Daily Sales!J9",
+      "m": {
+        "sales": "Net sales",
+        "orders": "Orders",
+        "card": "Card",
+        "cashSales": "Cash sales (sales − card)",
+        "deposit": "Bank deposit",
+        "expenses": "Paid out incl. deposit"
+      },
+      "field": {
+        "sales": "Net sales",
+        "orders": "Orders",
+        "card": "Card",
+        "deposit": "Bank deposit (cash)",
+        "expenses": "Paid out incl. deposit",
+        "location": "Where in the sheet",
+        "note": "Note"
+      }
+    },
+    "source": {
+      "daily_sales": "Daily Sales",
+      "statement": "Daily statement",
+      "ledger": "Daily ledger"
+    },
+    "cashier": {
+      "intro": "Enter the figures in the order shown on the Orders Summary.",
+      "saved": "The receipt figures are saved.",
+      "fromPaper": "From the Orders Summary paper",
+      "sales": "Net sales",
+      "orders": "Orders",
+      "cash": "Cash sales",
+      "card": "Card",
+      "checkOk": "Cash + card = net sales ✓",
+      "checkDiffers": "Cash + card differ from net sales by {diff} — check Total Payments on the receipt.",
+      "checkWaiting": "Type sales, cash and card to check they agree.",
+      "average": "Average order: {avg}",
+      "save": "Save the receipt figures",
+      "voidHint": "Voids (Total Void) are recorded order by order with their details:",
+      "voidLink": "Record a cancellation",
+      "locked": "The day is closed.",
+      "inReview": "The day is waiting for a manager’s review.",
+      "blocked": "Live records have not started for this date.",
+      "readOnly": "View only.",
+      "correct": "Correct the day’s figures"
+    },
+    "mix": {
+      "intro": "Type each section of the Products Mix paper in the same order: item name, quantity and amount, then the section's printed Total. Tab moves between fields; Enter on the last amount adds a row.",
+      "closeSales": "Net sales from the receipt",
+      "sectionsTotal": "Sum of section totals",
+      "linesTotal": "Sum of items",
+      "needCashier": "Type the receipt figures first so they can be compared:",
+      "notYet": "{n} notes before the totals reconcile.",
+      "reconciled": "Sections, items and net sales reconcile.",
+      "details": "Posting, locking and each item's mapping status (detail page)",
+      "name": "Item",
+      "quantity": "Quantity",
+      "amount": "Amount",
+      "total": "Total",
+      "sum": "Sum",
+      "printed": "Printed Total",
+      "differs": "differs",
+      "matches": "matches",
+      "addRow": "New row",
+      "saveSection": "Save section",
+      "removeRow": "Remove row",
+      "blankHint": "A blank row is not saved (the item did not sell). A blank printed Total is taken from the items.",
+      "savedLines": "Saved: {n} items",
+      "blocked": "{n} without a recipe mapping",
+      "otherSection": "A section not in the list",
+      "newSectionLabel": "Section name"
+    }
+  },
+  "timesheet": {
+    "pageTitle": "25-day timesheet",
+    "intro": "One sheet per employee over {n} consecutive days: hours per day, leave, absence and incomplete days.",
+    "pendingNote": "The cycle's first day and how leave is paid still wait for Abdo's confirmation; the dates shown are for review only.",
+    "from": "First day of the period",
+    "to": "to {to}",
+    "download": "Download the timesheet (Excel)",
+    "legend": "Number = hours worked · 0 = leave · x = absent · ? = check-in without check-out or the reverse.",
+    "noEmployees": "No employees are registered for attendance.",
+    "code": "Code",
+    "name": "Name",
+    "totalHours": "Total hours",
+    "counts": "Worked {worked} · leave {leave} · absent {absent} · incomplete {incomplete}",
+    "markTitle": "Mark a day as leave",
+    "markHint": "The leave is recorded in the history under your name; clearing it keeps the earlier mark in the history.",
+    "employee": "Employee",
+    "date": "Date",
+    "note": "Note",
+    "markLeave": "Mark leave",
+    "clearLeave": "Clear leave",
+    "summarySheet": "Timesheet",
+    "title": "{branch} attendance timesheet",
+    "period": "Period {from} to {to}",
+    "incompleteLegend": "? = check-in without check-out (or the reverse) — needs a correction",
+    "workedDays": "Worked days",
+    "leaveDays": "Leave",
+    "absentDays": "Absent",
+    "incompleteDays": "Incomplete",
+    "employeeTitle": "Employee timesheet — 25 days",
+    "weekday": "Day",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "hours": "Hours",
+    "status": "Status",
+    "totals": "Total",
+    "conflict": "Marked leave but has attendance",
+    "generated": "Generated {at}",
+    "st": {
+      "worked": "Worked",
+      "leave": "Leave",
+      "absent": "Absent",
+      "incomplete": "Incomplete",
+      "future": "Not yet"
+    }
   }
 }

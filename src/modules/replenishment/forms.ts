@@ -117,7 +117,7 @@ export function buildCommandPayload(command: PurchaseOrderCommand, get: (name: s
 
 export type PurchaseOrderErrorCode =
   | "forbidden" | "invalid_input" | "unavailable" | "stock_unit" | "po_over_receipt" | "po_plan_changed" | "po_state" | "po_override_reason"
-  | "po_request_reused" | "po_stale";
+  | "po_request_reused" | "po_stale" | "stock_before_opening" | "go_live_before_date";
 
 export function mapPurchaseOrderError(code: string | undefined): PurchaseOrderErrorCode {
   switch (code) {
@@ -129,6 +129,10 @@ export function mapPurchaseOrderError(code: string | undefined): PurchaseOrderEr
     case "CT003": return "stock_unit";
     case "23505": return "po_request_reused";
     case "40001": return "po_stale";
+    // A receipt dated before the item's opening stock, or before the first live business date (Phase 11):
+    // goods that arrived before the cutover belong in the opening count, not in a receipt.
+    case "CT007": return "stock_before_opening";
+    case "CT111": return "go_live_before_date";
     default: return code && (code.startsWith("22") || code.startsWith("23")) ? "invalid_input" : "unavailable";
   }
 }

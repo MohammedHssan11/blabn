@@ -1,16 +1,10 @@
 # Balaban Branch Operations
 
-An internal Arabic and English application for the Maarif branch. It replaces repetitive daily Excel entry with one operating workflow for daily closing, product mix, inventory, replenishment suggestions, cross-branch sales comparison, and reports. The web release comes first, followed by a separately installable desktop application and then camera attendance.
+An internal Arabic and English application for the Maarif branch. It replaces repetitive daily Excel entry with one operating workflow for daily closing, product mix, inventory, replenishment suggestions, cross-branch sales comparison, and reports.
 
 ## Current status
 
-Phase 1 closed on 21 November 2026 after the source audit, six recorded answers and workbook checks. Phase 2 has the [report contracts](docs/phase2/REPORT_CONTRACTS.md), a bilingual Next.js application with three prototypes on synthetic data, and Supabase migrations; its acceptance checks passed on 21 November 2026 (see the handover record). See the [closure checklist](docs/phase1/CLOSURE.md) and [handover record](docs/HANDOFF.md) for the three scheduled follow-ups.
-
-Phase 3 local acceptance is complete. It adds sign-in, password recovery, staff accounts, permission groups, branch isolation and an append-only audit history. See [accounts and permissions](docs/phase3/ACCOUNTS_AND_PERMISSIONS.md) and the [handover record](docs/HANDOFF.md) for verification and production setup.
-
-Phase 4 acceptance is complete locally. It adds the [daily close, cash reconciliation and Yawmeya workflow](docs/phase4/OPERATING_CLOSE.md) with two ledgers, role-based approvals and reproducible report revisions. Phase 5 adds the [catalog, Foodics mappings, units and effective-dated recipes](docs/phase5/CATALOG_AND_RECIPES.md) with a review queue and an exact consumption-eligibility check; Phase 6 is next.
-
-Phases 6–8 (stock and variance, cross-branch comparison, replenishment) are merged. Phase 9, the [five Excel report families](docs/phase9/EXCEL_REPORTS.md), is implemented and verified locally on `phase-9/excel-reports` and waits for review.
+The operations code includes Phases 1 through 11. Phase 11 adds the Workday workspace, simplified daily sales entry, first-day settings, and Excel layouts based on the branch’s templates. The branch walkthrough and live operating trial are pending. Start with the [Phase 11 developer handoff](docs/phase11/RELEASE.md).
 
 The bilingual interface uses B.Laban’s blue and white palette across sign-in, the workspace, and operational screens. See the [brand references](docs/BRAND_DESIGN.md).
 
@@ -26,12 +20,11 @@ The bilingual interface uses B.Laban’s blue and white palette across sign-in, 
 - Export the five existing report families to Excel.
 - Work in Arabic and English, with the same figures in both languages.
 - Add a separately installable desktop application after the web release is verified in live use.
-- Add camera-based attendance on a dedicated branch device after the desktop release.
 
 ## Access model
 
 - **Abdo is the initial system administrator of the deployed client application.** He owns the branch configuration, users, roles, recipes, reports, and approvals. This is an application role only; it does not grant repository or GitHub administration.
-- **Staff are subordinate users.** Their access is limited to the tasks assigned to them, such as daily closing, stock counting, or attendance.
+- **Staff are subordinate users.** Their access is limited to the tasks assigned to them, such as daily closing or stock counting.
 - The initial build supports one branch, but the data model keeps an organization/branch boundary for future expansion.
 
 ## Active documentation

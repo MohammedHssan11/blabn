@@ -111,6 +111,9 @@ async function main() {
   {
     const days = [["2026-10-17", 10000, 2], [PRI, 10000, 2], [CUR, 12000, 3]];
     let first = true;
+    // Phase 11: the first live day needs the reviewed go-live settings.
+    psql(`insert into public.operating_go_live (branch_id, first_live_date, opening_cash, opening_custody, evidence, revision, updated_by)
+      select id, '2026-10-17', 0, 0, 'Phase 7 e2e: synthetic opening', 1, '${manager.id}' from public.branches where code = 'maarif';`);
     for (const [date, sales, orders] of days) {
       const rpc = async (db, command, expected, payload) => {
         const { error } = await db.rpc("app_operating_command", { p_branch: "maarif", p_date: date, p_command: command, p_expected_revision: expected, p_request: crypto.randomUUID(), p_payload: payload });

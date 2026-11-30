@@ -347,7 +347,13 @@ declare
   d3 constant date := '2026-11-12';
   r jsonb; v int;
 begin
-  -- The cashier's draft close for 12 November says net sales 50.00 MAD.
+  -- The cashier's draft close for 12 November says net sales 50.00 MAD. Phase 11: the first operating
+  -- day needs go-live settings; they are removed again below so the later sections keep their dates.
+  reset role;
+  if to_regclass('public.operating_go_live') is not null then  -- absent on pre-Phase 11 upgrade heads
+    execute $q$insert into public.operating_go_live (branch_id, first_live_date, opening_cash, opening_custody, evidence, revision, updated_by)
+      select b.id, $1, 0, 0, 'Phase 6 synthetic opening', 1, $2 from public.branches b where b.code = 'maarif'$q$ using d3, keeper;
+  end if;
   perform public.phase6_act_as(cashier);
   perform public.app_operating_command('maarif', d3, 'save', 0, gen_random_uuid(),
     '{"sales":5000,"posCash":5000,"card":0,"openingCash":0,"openingCustody":0}');
@@ -361,6 +367,10 @@ begin
      and r #>> '{reconciliation,problems,0,code}' = 'close_sales_mismatch' and (r #>> '{reconciliation,close_sales}')::int = 5000,
     'a Product Mix that disagrees with the daily close does not reconcile';
   perform public.phase6_expect('CT005', format($q$select public.app_stock_command('maarif', %L, 'mix_lock', gen_random_uuid(), '{"version":%s}')$q$, d3, v));
+  reset role;
+  if to_regclass('public.operating_go_live') is not null then
+    execute $q$delete from public.operating_go_live g using public.branches b where g.branch_id = b.id and b.code = 'maarif'$q$;
+  end if;
 end $$;
 
 -- ------------------------------------------------------------------ 6. append-only, audit, Phase 5 still holds

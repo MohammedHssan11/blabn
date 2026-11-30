@@ -161,6 +161,80 @@ function ordersSheet(input: InventoryInput, from: string, to: string, periodText
   };
 }
 
+// ------------------------------------------------------------------ the day tab in Abdo's layout
+
+type GridCell = { ref: string; cell: Cell; bold?: boolean; box?: boolean };
+/** Header rows 5 (English, as printed) and 6 (Arabic) of Abdo's «شيت جرد» day tabs, at their original columns. */
+const MIX_COLS = ["C", "D", "F", "G", "H", "I"];
+const STOCK_COLS = ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF"];
+const OUT_COLUMN: Partial<Record<MovementKind, string>> = { consumption: "V", waste: "X", hospitality: "Y", deduction: "Z", transfer_out: "AA" };
+const IN_COLUMN: Partial<Record<MovementKind, string>> = { receipt: "Q", return: "R", purchase: "S", transfer_in: "T" };
+
+/**
+ * One day in the layout of Abdo's inventory workbook (tab «2» of «شيت جرد … نوفمبر»): Product Mix in C:I by menu
+ * section («قسم القائمة : …»), consumption and stock in M:AE from row 7, grouped by item kind. «اول المدة» P is the
+ * day's opening (with a cutover opening posting added), «الرصيد المتاح» U the opening plus everything received,
+ * «الرصيد الدفترى» AB the book balance, «الجرد الفعلى» AC blank when not counted (never 0), «الانحراف» AD only after
+ * a count. Prices (O) and the waste ratio (W) are not recorded by the application and stay blank. Values only.
+ */
+function inventoryDayTab(input: InventoryInput, day: string, cumulative: Map<string, Q> | null): SheetModel {
+  const stock = input.stock.find((x) => x.date === day);
+  const mix = input.mixes.find((m) => m.date === day);
+  const cells: GridCell[] = [
+    { ref: "B2", cell: L("inv.tab.mix"), bold: true }, { ref: "M2", cell: L("inv.tab.stock"), bold: true },
+    { ref: "P3", cell: date(day), bold: true },
+    ...MIX_COLS.map((c) => ({ ref: `${c}5`, cell: L(`inv.tab.${c}5` as LabelKey), bold: true, box: true })),
+    ...STOCK_COLS.flatMap((c) => [{ ref: `${c}5`, cell: L(`inv.tab.${c}5` as LabelKey), bold: true, box: true }, { ref: `${c}6`, cell: L(`inv.tab.${c}6` as LabelKey), bold: true, box: true }]),
+  ];
+  let r = 7;
+  if (mix?.report?.state === "locked") {
+    for (const section of mix.sections ?? []) {
+      const sectionQty = section.lines.reduce<Q>((t, l) => add(t, parseQ(l.quantity) ?? ZERO), ZERO);
+      cells.push({ ref: `C${r}`, cell: L("inv.tab.section", { label: section.label }), bold: true });
+      r += 1;
+      for (const line of section.lines) {
+        const lineQty = parseQ(line.quantity) ?? ZERO;
+        const qtyShare = sectionQty.n === 0n ? null : Number((lineQty.n * sectionQty.d * 10000n * 2n + lineQty.d * sectionQty.n) / (lineQty.d * sectionQty.n * 2n));
+        cells.push({ ref: `D${r}`, cell: userText(line.label) }, { ref: `F${r}`, cell: qty(fromQ(lineQty)) }, { ref: `G${r}`, cell: money(line.amount) },
+          { ref: `H${r}`, cell: ratio(qtyShare) }, { ref: `I${r}`, cell: ratio(ratioBp(line.amount, section.total || null)) });
+        r += 1;
+      }
+    }
+  } else {
+    cells.push({ ref: "D7", cell: L(mix?.report ? "inv.mixDraft" : "inv.mixMissing") });
+  }
+  const mixEnd = r;
+  r = 7;
+  let kind: string | null = null;
+  for (const item of stock?.items ?? []) {
+    if (item.kind !== kind) {
+      kind = item.kind;
+      cells.push({ ref: `M${r}`, cell: L(`inv.kind.${item.kind}` as LabelKey), bold: true });
+      r += 1;
+    }
+    const opening = add(toQ(item.opening) ?? ZERO, toQ(item.movements.opening) ?? ZERO);
+    let available = opening;
+    cells.push({ ref: `M${r}`, cell: itemName(item) }, { ref: `N${r}`, cell: unitCell(item.base_unit, input.units) }, { ref: `P${r}`, cell: qty(fromQ(opening)) });
+    for (const [k, col] of Object.entries(IN_COLUMN) as Array<[MovementKind, string]>) {
+      const v = toQ(item.movements[k]);
+      if (v !== null) { available = add(available, v); cells.push({ ref: `${col}${r}`, cell: qty(fromQ(v)) }); }
+    }
+    cells.push({ ref: `U${r}`, cell: qty(fromQ(available)) });
+    for (const [k, col] of Object.entries(OUT_COLUMN) as Array<[MovementKind, string]>) cells.push({ ref: `${col}${r}`, cell: movementCell(item, k) });
+    const variance = toQ(item.variance);
+    if (cumulative && variance !== null) cumulative.set(item.item_id, add(cumulative.get(item.item_id) ?? ZERO, variance));
+    cells.push({ ref: `AB${r}`, cell: qty(item.expected) }, { ref: `AC${r}`, cell: qty(item.count?.quantity ?? null) }, { ref: `AD${r}`, cell: qty(item.variance) },
+      { ref: `AE${r}`, cell: cumulative ? qty(fromQ(cumulative.get(item.item_id) ?? null)) : blank }, { ref: `AF${r}`, cell: movementCell(item, "adjustment") });
+    r += 1;
+  }
+  if (!stock?.items?.length) cells.push({ ref: "M7", cell: L("common.nothingRecorded") });
+  return {
+    key: `day-${day}`, name: { t: "text", v: String(Number(day.slice(8, 10))) }, landscape: true,
+    widths: [2, 4, 12, 34, 2, 9, 12, 9, 9, 2, 2, 2, 34, 10, 9, 10, 10, 9, 10, 10, 11, 12, 8, 9, 10, 10, 10, 12, 11, 11, 12, 10],
+    blocks: [{ kind: "grid", rows: Math.max(mixEnd, r, 8), cells }],
+  };
+}
+
 // ------------------------------------------------------------------ builders
 
 function dayWorkbook(input: InventoryInput, day: string): WorkbookModel {
@@ -173,6 +247,7 @@ function dayWorkbook(input: InventoryInput, day: string): WorkbookModel {
     family: "inventory", draft: false,
     fields: ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07", "INV-08", "INV-09", "INV-10", "INV-12", "INV-13", "ORD-01", "ORD-02"],
     sheets: [
+      inventoryDayTab(input, day, null),
       mixDaySheet(mix, day),
       {
         key: "consumption", name: L("inv.consumptionSheet"), landscape: true, widths: [36, 12, 12, 34, 14, 12],
@@ -256,6 +331,9 @@ function monthWorkbook(input: InventoryInput, month: string): WorkbookModel {
   const consumptionRows: Row[] = [...perItem.values()].filter((acc) => acc.kinds.has("consumption"))
     .map((acc) => ({ cells: [itemName(acc.item), unitCell(acc.item.base_unit, input.units), qty(fromQ(neg(acc.kinds.get("consumption")!)))] }));
 
+  const running = new Map<string, Q>();
+  const dayTabs = days.filter((d) => input.stock.some((x) => x.date === d && x.items.length) || input.mixes.some((m) => m.date === d && m.report))
+    .map((d) => inventoryDayTab(input, d, running)).reverse();
   return {
     family: "inventory", draft: false,
     fields: ["INV-01", "INV-02", "INV-03", "INV-04", "INV-05", "INV-06", "INV-07", "INV-08", "INV-09", "INV-10", "INV-11", "INV-12", "INV-13", "ORD-01", "ORD-02"],
@@ -304,6 +382,7 @@ function monthWorkbook(input: InventoryInput, month: string): WorkbookModel {
         ],
       },
       ordersSheet(input, `${month}-01`, `${month}-31`, month),
+      ...dayTabs,
     ],
   };
 }

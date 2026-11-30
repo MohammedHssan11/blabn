@@ -301,6 +301,12 @@ declare
   report jsonb;
 begin
   -- Two Tuesdays closed through the Phase 4 daily close: 100.00 MAD / 2 orders, then 120.00 MAD / 3 orders.
+  -- Phase 11: the first operating day needs the go-live settings.
+  reset role;
+  if to_regclass('public.operating_go_live') is not null then  -- absent on pre-Phase 11 upgrade heads
+    execute $q$insert into public.operating_go_live (branch_id, first_live_date, opening_cash, opening_custody, evidence, revision, updated_by)
+      select b.id, date '2026-11-10', 0, 0, 'Phase 7 synthetic opening', 1, $1 from public.branches b where b.code = 'maarif'$q$ using manager;
+  end if;
   foreach d in array array['2026-11-10'::date, '2026-11-17'::date] loop
     sales := case d when '2026-11-10' then 10000 else 12000 end;
     perform public.phase7_act_as(cashier);

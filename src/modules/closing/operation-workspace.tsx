@@ -12,6 +12,8 @@ import {
   readOperatingAccounts, readOperatingPeople, readOperatingReport, ReportBasisNotFound, type Command, type OperatingData, type OperatingReport, type OperatingSummary,
 } from "./operations";
 import { AccountFields, CancellationFields, CountFields, DayFields, EntryFields, OperatingForm, type FormContext, type OperatingScreen } from "./operation-forms";
+import { readGoLive } from "@/modules/golive/data";
+import { GoLiveBanner } from "@/modules/golive/ui";
 
 const posted = (state: string) => state === "closed" || state === "corrected";
 
@@ -19,8 +21,8 @@ function LocalTime({ value }: { value: string | null | undefined }) {
   return value ? <time dir="ltr">{value.replace("T", " ")}</time> : <>—</>;
 }
 
-function Panel({ title, children, initiallyOpen = false }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
-  return <details className="card ops-panel" open={initiallyOpen || undefined}>
+function Panel({ title, children, initiallyOpen = false, id }: { title: string; children: ReactNode; initiallyOpen?: boolean; id?: string }) {
+  return <details className="card ops-panel" id={id} open={initiallyOpen || undefined}>
     <summary>{title}</summary>
     {children}
   </details>;
@@ -65,8 +67,9 @@ function DayReports({ data, summary, locale, detailed = true }: {
     <section className="card" data-report="yawmeya">
       <h2>{t("operations.yawmeya")}</h2>
       <dl className="ops-values">
-        <div data-field="LG-02"><dt>{t("operations.morning")}</dt><dd>{money(data.morning)}</dd></div>
-        <div data-field="LG-02"><dt>{t("operations.evening")}</dt><dd>{money(data.evening)}</dd></div>
+        <div><dt>{t("operations.sales")}</dt><dd>{money(data.sales)}</dd></div>
+        {data.morning != null ? <div data-field="LG-02"><dt>{t("operations.morning")}</dt><dd>{money(data.morning)}</dd></div> : null}
+        {data.evening != null ? <div data-field="LG-02"><dt>{t("operations.evening")}</dt><dd>{money(data.evening)}</dd></div> : null}
         <div><dt>{t("operations.posCash")}</dt><dd>{money(data.posCash)}</dd></div>
         <div data-field="LG-03"><dt>{t("operations.card")}</dt><dd>{money(data.card)}</dd></div>
         <div data-field="LG-06"><dt>{t("operations.openingCash")}</dt><dd>{money(summary.openingCash)}</dd></div>
@@ -81,7 +84,7 @@ function DayReports({ data, summary, locale, detailed = true }: {
         <div data-field="LG-05"><dt>{t("operations.variance")}</dt><dd data-variance={summary.variance ?? "blank"}>{formatMadSigned(summary.variance, locale)}</dd></div>
         <div data-field="LG-08"><dt>{t("operations.cashier")}</dt><dd>{data.cashier?.name ?? "—"}</dd></div>
         <div data-field="LG-08"><dt>{t("operations.counter")}</dt><dd>{count?.counter.name ?? "—"}</dd></div>
-        <div><dt>{t("operations.shift")}</dt><dd>{data.shift ? t(`operations.shifts.${data.shift}`) : "—"}</dd></div>
+        {data.shift ? <div><dt>{t("operations.shift")}</dt><dd>{t(`operations.shifts.${data.shift}`)}</dd></div> : null}
       </dl>
       {detailed && data.notes ? <p>{data.notes}</p> : null}
     </section>
@@ -179,7 +182,7 @@ function SalesMonth({ report, month, date, locale }: { report: OperatingReport; 
   );
 }
 
-const errorKeys = ["invalid", "conflict", "duplicate", "denied", "unavailable"] as const;
+const errorKeys = ["invalid", "conflict", "duplicate", "denied", "unavailable", "go_live_unset", "go_live_before_date", "go_live_opening"] as const;
 
 function Notice({ t, search }: { t: Translator; search: SearchParams }) {
   const error = errorKeys.find((key) => key === first(search.error));
@@ -191,6 +194,7 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
   locale: Locale; screen: OperatingScreen; access: ActiveAccess; branch: string; search: SearchParams;
 }) {
   const t = createTranslator(locale);
+  const section = first(search.section);
   const candidate = first(search.date)?.replace(/^0000-/, "");
   const selectedMonth = first(search.month)?.replace(/^0000-/, "");
   const requestedBasis = Number(first(search.basis));
@@ -205,7 +209,13 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
   const view = isBusinessDate(candidate) && (!isMonth(selectedMonth) || selectedMonth === month)
     ? report : await readOperatingReport(date, month, basis);
   const { day } = view;
-  const canDraft = !basis && date <= view.branch.today && holds(access, "daily_close.draft", branch);
+  // Phase 11: the first live day can only be the first live business date, opened with the reviewed
+  // balances; until it exists, the draft form is shown only on that date (the database checks again).
+  const goLive = await readGoLive(branch);
+  const awaitingFirstDay = !view.hasDays;
+  const beforeLive = !!goLive?.configured && !!goLive.firstLiveDate && date < goLive.firstLiveDate;
+  const firstDayBlocked = beforeLive || (awaitingFirstDay && (!goLive?.configured || goLive.firstLiveDate !== date));
+  const canDraft = !basis && !firstDayBlocked && date <= view.branch.today && holds(access, "daily_close.draft", branch);
   const canManage = !basis && holds(access, "daily_close.close", branch);
   const canCount = !basis && (canManage || holds(access, "cash_count.enter", branch));
   const canConfigure = !basis && screen === "daily-close" && holds(access, "admin.config.manage");
@@ -227,6 +237,7 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
     : day?.state === "draft" && canDraft ? ["submit"] : [];
 
   return <>
+    {!readOnly ? <nav className="crumbs" aria-label={t("day.title")}><Link href={`/${locale}?date=${date}`}>{t("day.backToDay")}</Link></nav> : null}
     <h1>{t(screen === "cash-count" ? "cashCount.title" : "dailyClose.title")}</h1>
     <form className="inline" action={base} method="get">
       <label>{t("common.businessDate")}<input type="date" name="date" defaultValue={date} required /></label>
@@ -234,8 +245,9 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
     </form>
     <p className="legend">{view.branch.timezone} · {t("operations.cutoff", { time: view.branch.cutoff })}</p>
     <Notice t={t} search={search} />
+    {goLive && screen === "daily-close" && (awaitingFirstDay || beforeLive || goLive.firstDay === date)
+      ? <GoLiveBanner goLive={goLive} locale={locale} t={t} balances manage={holds(access, "admin.config.manage")} /> : null}
     {readOnly ? <p className="notice">{t("operations.historical", { basis })} <Link href={`${base}?date=${date}`}>{t("operations.current")}</Link></p> : null}
-    {screen === "daily-close" ? <SalesMonth report={view} date={date} month={month} locale={locale} /> : null}
     <div className="ops-day-heading">
       <h2>{formatBusinessDate(date, locale)}</h2>
       {day ? <span className="badge" data-day-state={day.state} data-day-revision={day.revision}>{t(`operations.state.${day.state}`)}</span> : null}
@@ -247,7 +259,7 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
     {!day ? <p className="notice">{t("operations.noDay")}</p> : null}
     {canDraft && (!day || day.state === "draft") && screen === "daily-close" ? (
       <Panel title={t("operations.editDay")} initiallyOpen={!day}>
-        <OperatingForm context={context} command="save"><DayFields context={context} /></OperatingForm>
+        <OperatingForm id="close-sales-form" context={context} command="save"><DayFields formId="close-sales-form" context={context} /></OperatingForm>
       </Panel>
     ) : null}
     {day && canCount && !isPosted ? (
@@ -256,15 +268,15 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
       </Panel>
     ) : null}
     {day?.state === "draft" && canDraft && screen === "daily-close" ? <>
-      <Panel title={t("operations.enterEntry")}>
+      <Panel id="entries" title={t("operations.enterEntry")} initiallyOpen={section === "entries"}>
         <OperatingForm context={context} command="entry"><EntryFields context={context} /></OperatingForm>
       </Panel>
-      <Panel title={t("operations.enterCancellation")}>
+      <Panel id="cancellations" title={t("operations.enterCancellation")} initiallyOpen={section === "cancellations"}>
         <OperatingForm context={context} command="cancel_order"><CancellationFields context={context} /></OperatingForm>
       </Panel>
     </> : null}
     {day ? <>
-      <div className="ops-buttons">{reviewCommands.map((command) =>
+      <div className="ops-buttons" id="review">{reviewCommands.map((command) =>
         <OperatingForm key={command} context={context} command={command} danger={command === "return" || command === "reject"} />)}</div>
       {pending ? <section className="notice warn">
         <h3>{t("operations.pendingCorrection")}</h3><p>{pending.reason}</p>
@@ -274,14 +286,16 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
           ? <Ledgers data={pending.data} context={context} canReverse={false} /> : null}
       </section> : null}
       <DayReports data={day.data} summary={day.summary} locale={locale} />
-      {screen === "daily-close" ? <Ledgers data={day.data} context={context} draft={day.state === "draft"} canReverse={(day.state === "draft" && canDraft) || (!!isPosted && canManage && !pending)} /> : null}
+      {screen === "daily-close" ? <section id="ledgers"><Ledgers data={day.data} context={context} draft={day.state === "draft"}
+        canReverse={(day.state === "draft" && canDraft) || (!!isPosted && canManage && !pending)} /></section> : null}
       {isPosted && canManage && !pending ? <>
-        <Panel title={t("operations.command.late_remittance")}>
+        <Panel id="remittance" title={t("operations.command.late_remittance")} initiallyOpen={section === "remittance"}>
           <OperatingForm context={context} command="late_remittance"><EntryFields context={context} remittance /></OperatingForm>
         </Panel>
-        <Panel title={t("operations.correction")}>
-          <Panel title={t("operations.editDay")}><OperatingForm context={context} command="propose" change="save">
-            <DayFields context={context} />
+        <section aria-labelledby="corrections-title">
+          <h3 id="corrections-title">{t("operations.correction")}</h3>
+          <Panel id="edit-day" title={t("operations.editDay")} initiallyOpen={section === "edit-day"}><OperatingForm id="close-sales-form" context={context} command="propose" change="save">
+            <DayFields formId="close-sales-form" context={context} />
           </OperatingForm></Panel>
           <Panel title={t("operations.enterCount")}><OperatingForm context={context} command="propose" change="count">
             <CountFields context={context} />
@@ -292,7 +306,7 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
           <Panel title={t("operations.enterCancellation")}><OperatingForm context={context} command="propose" change="cancel_order">
             <CancellationFields context={context} />
           </OperatingForm></Panel>
-        </Panel>
+        </section>
       </> : null}
       <Panel title={t("operations.history")}>
         <ol className="ops-history">{day.history.map((event) => <li key={event.revision}>
@@ -305,6 +319,7 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
         <a href={`/api/exports/daily-close-draft?date=${date}&basis=${view.basis}`}>{t("operations.download")}</a>
       </p> : null}
     </> : null}
+    {screen === "daily-close" ? <SalesMonth report={view} date={date} month={month} locale={locale} /> : null}
     {canConfigure ? <section id="ledger-accounts">
       <Panel title={t("operations.accountSettings")}>
         <Panel title={t("operations.newAccount")}><AccountFields context={context} /></Panel>

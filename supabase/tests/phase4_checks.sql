@@ -31,6 +31,17 @@ insert into public.staff_group_assignments(staff_id, branch_id, group_key)
 select u.id, b.branch_id, split_part(u.email, '@', 1)
 from auth.users u join public.branch_memberships b on b.staff_id = u.id where u.email like '%@phase4.test';
 
+-- Phase 11: the first operating day needs the reviewed go-live settings (see phase11_checks.sql).
+-- The upgrade test also runs this file on databases from before that migration, hence the check.
+do $$
+begin
+  if to_regclass('public.operating_go_live') is not null then
+    execute $q$insert into public.operating_go_live (branch_id, first_live_date, opening_cash, opening_custody, evidence, revision, updated_by)
+      select b.id, date '2026-10-01', 0, 5000, 'Phase 4 synthetic opening', 1, 'a4000000-0000-4000-8000-000000000002'
+      from public.branches b where b.code = 'maarif'$q$;
+  end if;
+end $$;
+
 do $$
 declare
   cashier constant uuid := 'a4000000-0000-4000-8000-000000000001';

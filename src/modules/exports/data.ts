@@ -74,7 +74,8 @@ async function loadDaily(family: "daily_sales" | "daily_statement" | "daily_ledg
   const first: OperatingReport = await readOperatingReport(null, month, null);
   const basis = first.basis > 0 ? first.basis : null;
   const details: Record<string, OperatingDay> = {};
-  if (family !== "daily_sales") {
+  // Daily Sales needs each day's cancellations (column E); the statement and the Yawmeya the full day.
+  {
     const wanted = period.mode === "day" ? [period.date] : first.days.map((d) => d.date);
     for (const day of wanted) {
       if (basis === null) break;

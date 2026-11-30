@@ -201,6 +201,7 @@ export function mapComparisonError(error: CommandError | null): string {
   const message = error.message ?? "";
   if (error.code === "42501") return /entry owner/i.test(message) ? "comparison_not_owner" : "forbidden";
   if (error.code === "40001") return "comparison_stale";
+  if (error.code === "CT112") return "go_live_comparison_date";
   if (error.code === "23505") {
     if (/Request identifier/i.test(message)) return "comparison_request_reused";
     if (/comparison_sources_pkey|duplicate key/i.test(message)) return "comparison_source_exists";

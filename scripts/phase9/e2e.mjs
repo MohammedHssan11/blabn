@@ -160,9 +160,16 @@ async function main() {
     if (error) throw new Error(`${command} ${date}: ${error.code} ${error.message}`);
     return data;
   };
+  // Phase 11: the first live day needs the reviewed go-live settings.
+  psql(`insert into public.operating_go_live (branch_id, first_live_date, opening_cash, opening_custody, evidence, revision, updated_by)
+    select id, '2026-11-02', 0, 0, 'Phase 9 e2e: synthetic opening', 1, '${manager.id}' from public.branches where code = 'maarif';`);
   // 2 November: 1,234.50 MAD, 15 orders, card 300.00, a cash expense with formula-like text, a cancellation,
   // a count of 887.50 (expected 884.50: +3.00) and a bank remittance after the count.
   await op(cashier.db, "2026-11-02", "save", 0, { sales: 123450, posCash: 93450, card: 30000, cashier: cashier.id, orders: 15, morning: 50000, evening: 73450, shift: "both", openingCash: 0, openingCustody: 0 });
+  // This suite's stock history starts on 1 November, before its first daily close. The go-live row only
+  // gated that first close; removing it (superuser, test only) keeps the earlier stock dates valid here.
+  // The first-live-date rules themselves are covered by phase11_checks.sql and the Phase 10 rehearsal.
+  psql("delete from public.operating_go_live");
   await op(cashier.db, "2026-11-02", "entry", 1, { kind: "cash_expense", amount: 5000, local: "2026-11-02T12:00", note: "=SUM(1)+\"P9 fruit\"" });
   await op(cashier.db, "2026-11-02", "cancel_order", 2, { original: "SYN-901", originalAmount: 2500, originalLocal: "2026-11-02T10:00", local: "2026-11-02T10:05", replacement: "SYN-902", replacementAmount: 2100, note: "@P9 wrong size" });
   await op(cashier.db, "2026-11-02", "count", 3, { counter: manager.id, local: "2026-11-02T22:00", quantities: { 20000: 4, 5000: 1, 2000: 1, 1000: 1, 100: 7, 50: 1, 500: 0 } });
@@ -279,7 +286,7 @@ async function main() {
     check("the earlier file downloads byte-for-byte as before", again.status === 200 && sha(again.bytes) === sha(before.bytes));
     check("its record still names the earlier revision basis", psql(`select sources ->> 'operating_basis' from public.report_exports where id = '${before.id}'`) === basisBefore);
     const page = await get(admin, `/en/reports/exports/${before.id}`);
-    check("its provenance stays reviewable on its page", page.status === 200 && page.html.includes(`&quot;operating_basis&quot;: ${basisBefore}`) && page.html.includes("daily_sales@1.0.1"));
+    check("its provenance stays reviewable on its page", page.status === 200 && page.html.includes(`&quot;operating_basis&quot;: ${basisBefore}`) && page.html.includes("daily_sales@1.1.0"));
     const after = await requestExport(admin, "export-daily_sales-month", { month: "2026-11", workbook_locale: "ar" });
     const file = await download(admin, after.id);
     const info = await inspect(file.bytes, "ar");
