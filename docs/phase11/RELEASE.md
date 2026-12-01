@@ -4,6 +4,15 @@ The Workday page brings together cashier figures, sold items, expenses, the cash
 
 Use this checkout for branch operations. Employee attendance has its own application, database, and release process.
 
+## Inventory review previews
+
+Download the two preview files or open them from a local checkout.
+
+- [Inventory page preview](previews/inventory-preview.html). Open it in a browser and scroll the inventory list on a laptop. Check the sticky headers and switch between Arabic and English. On a phone-sized screen, check that each value has a label. The preview uses synthetic rows and runs offline.
+- [Inventory workbook preview](previews/inventory-preview.xlsx). Open it in Excel on the daily stock tab. Check the frozen date, item, and unit columns, then filter to one business date. The workbook uses the local demo export. Confirm the A4 layout on the branch printer before adopting it.
+
+Both previews are for Abdo’s review before changes to the operations app and report exporter are applied.
+
 ## Local setup
 
 1. Install Node.js 22 or newer and start Docker. Run `npm ci` and `npx supabase start` from the repository root.
