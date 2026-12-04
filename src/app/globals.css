@@ -576,6 +576,8 @@ a.day-step-content:hover .day-step-title { color: var(--accent); text-decoration
 .cash-lines .variance.small dd { color: var(--warn); }
 .cash-lines .variance.none dd { color: var(--ok); }
 .cash-lines.three { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.day-opening { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.day-opening h3 { margin: 4px 0 0; font-size: 1rem; }
 .cash-lines.three > div { flex-direction: column; border: 0; padding: 0; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; unicode-bidi: isolate; }
 

@@ -1819,6 +1819,15 @@
         "waiting": "After the day is closed."
       }
     },
+    "opening": {
+      "title": "Opening this morning",
+      "drawer1": "Drawer 1",
+      "drawer2": "Drawer 2",
+      "total": "Branch total",
+      "fromClose": "Cash left in the drawers at the close of {date}.",
+      "fromGoLive": "The go-live opening per drawer.",
+      "noDrawers": "No split per drawer: the previous day was closed without drawer floats, so this is the book balance."
+    },
     "cash": {
       "title": "Cash drawer",
       "none": "No figures for this day yet.",

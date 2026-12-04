@@ -41,7 +41,7 @@ function StepRow({ step, locale, t, index, current, canOpen }: {
 
 export async function DayWorkspace({ locale, access, data }: { locale: Locale; access: ActiveAccess; data: DayData }) {
   const t = createTranslator(locale);
-  const { date, report, goLive, mix, stock, references, openEarlier } = data;
+  const { date, report, opening, goLive, mix, stock, references, openEarlier } = data;
   const day = report.day;
   const beforeLive = !!goLive?.firstLiveDate && date < goLive.firstLiveDate;
   const canWork = !beforeLive && date <= report.branch.today
@@ -139,6 +139,23 @@ export async function DayWorkspace({ locale, access, data }: { locale: Locale; a
         <div className="day-side">
           <section className="card day-cash" aria-labelledby="day-cash-title" data-section="cash">
             <h2 id="day-cash-title">{t("day.cash.title")}</h2>
+            {opening?.total != null ? (
+              <div className="day-opening" data-section="opening">
+                <h3>{t("day.opening.title")}</h3>
+                <dl className="cash-lines">
+                  {opening.drawer1 !== null && opening.drawer2 !== null ? <>
+                    <div><dt>{t("day.opening.drawer1")}</dt><dd data-value="opening-drawer-1"><Money value={opening.drawer1} locale={locale} /></dd></div>
+                    <div><dt>{t("day.opening.drawer2")}</dt><dd data-value="opening-drawer-2"><Money value={opening.drawer2} locale={locale} /></dd></div>
+                  </> : null}
+                  <div className="sum"><dt>{t("day.opening.total")}</dt><dd data-value="opening-total"><Money value={opening.total} locale={locale} /></dd></div>
+                </dl>
+                <p className="legend" data-note="opening-source">
+                  {opening.source === "close" && opening.sourceDate
+                    ? t("day.opening.fromClose", { date: formatBusinessDate(opening.sourceDate, locale, "short") })
+                    : opening.source === "go_live" ? t("day.opening.fromGoLive") : t("day.opening.noDrawers")}
+                </p>
+              </div>
+            ) : null}
             {!cash ? <p className="legend">{t("day.cash.none")}</p> : (
               <>
                 <dl className="cash-lines">

@@ -137,6 +137,25 @@ export async function readOperatingReport(date: string | null, month: string | n
   return result.data as OperatingReport;
 }
 
+/** A business day's opening cash, per drawer when the last close (or the go-live) recorded both floats. */
+export interface OpeningDrawers {
+  /** Branch opening total (blank before the first live date). */
+  total: number | null;
+  drawer1: number | null;
+  drawer2: number | null;
+  source: "close" | "go_live" | null;
+  /** The closed day (or the first live date) the drawer amounts come from. */
+  sourceDate: string | null;
+}
+
+export async function readOpening(date: string): Promise<OpeningDrawers> {
+  const client = await createUserClient();
+  const result = await client.rpc("app_operating_opening", { p_branch: OPERATING_BRANCH_CODE, p_date: date });
+  if (result.error) throw new Error(`Opening read failed (${result.error.code}).`);
+  const r = (result.data ?? {}) as Partial<OpeningDrawers>;
+  return { total: r.total ?? null, drawer1: r.drawer1 ?? null, drawer2: r.drawer2 ?? null, source: r.source ?? null, sourceDate: r.sourceDate ?? null };
+}
+
 export async function readOperatingPeople(): Promise<Person[]> {
   const client = await createUserClient();
   const result = await client.rpc("app_operating_directory", { p_branch: OPERATING_BRANCH_CODE });

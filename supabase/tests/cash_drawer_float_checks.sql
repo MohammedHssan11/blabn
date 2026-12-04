@@ -76,6 +76,12 @@ begin
   r := public.app_operating_go_live('maarif');
   assert (r ->> 'openingCash')::bigint = 100000 and (r ->> 'openingDrawer1')::bigint = 50000
      and (r ->> 'openingDrawer2')::bigint = 50000, 'drawer 1 + drawer 2 = branch opening 1,000.00';
+  r := public.app_operating_opening('maarif', '2026-10-01');
+  assert (r ->> 'drawer1')::bigint = 50000 and (r ->> 'drawer2')::bigint = 50000 and (r ->> 'total')::bigint = 100000
+     and r ->> 'source' = 'go_live', 'the first live morning shows the go-live opening per drawer';
+  r := public.app_operating_opening('maarif', '2026-09-30');
+  assert r ->> 'total' is null and r ->> 'drawer1' is null, 'no opening before the first live date';
+  assert not has_function_privilege('anon', 'public.app_operating_opening(text,date)', 'execute');
   select changes into audit from public.audit_log where action = 'go_live.saved' order by id desc limit 1;
   assert (audit #>> '{after,opening_drawer_1}')::bigint = 50000 and (audit #>> '{after,opening_drawer_2}')::bigint = 50000
      and (audit #>> '{after,opening_cash}')::bigint = 100000, 'the audit records both drawers and the total';
@@ -153,6 +159,9 @@ begin
     jsonb_build_object('sales', 300000, 'posCash', 200000, 'card', 100000, 'cashier', cashier, 'orders', 40));
   day := public.cash_day(d1 + 1);
   assert (day #>> '{summary,openingCash}')::bigint = 100000, 'day two opens at 1,000.00';
+  day := public.app_operating_opening('maarif', d1 + 1);
+  assert (day ->> 'drawer1')::bigint = 50000 and (day ->> 'drawer2')::bigint = 50000 and (day ->> 'total')::bigint = 100000
+     and day ->> 'source' = 'close' and (day ->> 'sourceDate')::date = d1, 'day two shows 500 + 500 = 1,000.00 per drawer';
 
   -- The deposit is recorded when it happens (the next morning), once.
   perform public.cash_act_as(manager);
@@ -209,6 +218,9 @@ begin
     jsonb_build_object('sales', 100000, 'posCash', 100000, 'card', 0, 'cashier', cashier, 'orders', 10));
   day := public.cash_day(d2 + 1);
   assert (day #>> '{summary,openingCash}')::bigint = 95000, 'day three opens at 600 + 350 = 950.00';
+  day := public.app_operating_opening('maarif', d2 + 1);
+  assert (day ->> 'drawer1')::bigint = 60000 and (day ->> 'drawer2')::bigint = 35000 and (day ->> 'total')::bigint = 95000,
+    'day three shows 600 and 350 per drawer and 950.00 in total';
   assert (public.cash_day('2026-10-01') #>> '{summary,variance}')::bigint = -2000, 'day one keeps its shortage';
 
   -- A deposit made after the weekend is recorded at its real time; one beyond 31 days is refused.

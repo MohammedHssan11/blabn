@@ -94,6 +94,12 @@ async function submit(page, form, { noValidate = false } = {}) {
   return u.searchParams.get("error") ?? "saved";
 }
 const value = async (page, selector) => (await page.locator(selector).first().textContent() ?? "").replace(/\s+/g, " ").trim();
+/** The Workday's opening block: drawer 1, drawer 2 and the branch total as shown (e.g. "600.00"). */
+async function openingShown(page, date) {
+  await page.goto(`${base}/en?date=${date}`);
+  const amount = async (key) => ((await value(page, `[data-section="opening"] [data-value="${key}"]`)).match(/[\d,]+\.\d{2}/) ?? [""])[0];
+  return [await amount("opening-drawer-1"), await amount("opening-drawer-2"), await amount("opening-total")].join(" / ");
+}
 const day = (date) => JSON.parse(psql(`select public.cash_check_day('${date}')`));
 
 // A read-only helper for the assertions: the effective summary of a day, as the report computes it.
@@ -204,6 +210,8 @@ try {
 
     // The next morning.
     const c3 = await signIn(browser, "en", cashier, { width: 1280, height: 900 });
+    const morning = await openingShown(c3.page, d2);
+    check("next morning, before any entry: drawer 1 500.00, drawer 2 500.00, total 1,000.00", morning === "500.00 / 500.00 / 1,000.00", morning);
     await c3.page.goto(`${base}/en/day/cashier?date=${d2}`);
     const next = c3.page.locator('form[data-form="cashier-paper"]');
     await fill(next, { sales: "3000", orders: "40", posCash: "2000", card: "1000", cashier: cashier.id });
@@ -246,12 +254,17 @@ try {
     await submit(c4.page, await openForm(c4.page, "submit"));
     await m1.page.goto(`${base}/en/daily-close?date=${d2}`);
     check("day two closed", await submit(m1.page, await openForm(m1.page, "close")) === "saved");
+    const morning3 = await openingShown(c4.page, d3);
+    check("next morning after 600 + 350: drawer 1 600.00, drawer 2 350.00, total 950.00", morning3 === "600.00 / 350.00 / 950.00", morning3);
+    await c4.page.screenshot({ path: path.join(shots, "opening-600-350.png"), fullPage: true });
     await c4.page.goto(`${base}/en/day/cashier?date=${d3}`);
     const third = c4.page.locator('form[data-form="cashier-paper"]');
     await fill(third, { sales: "1000", orders: "10", posCash: "1000", card: "0", cashier: cashier.id });
     await submit(c4.page, third);
     check("day three opens at 600 + 350 = 950.00", day(d3).summary.openingCash === 95000);
     check("day two keeps its 5.00 overage", day(d2).summary.variance === 500);
+    const later = await openingShown(c4.page, d3);
+    check("after the cashier's entry the morning still shows 600.00 / 350.00 / 950.00, once", later === "600.00 / 350.00 / 950.00" && day(d3).days === 1, later);
     await c4.context.close();
     await m1.context.close();
   }

@@ -2,7 +2,7 @@ import "server-only";
 import { createUserClient } from "@/lib/supabase/server";
 import { OPERATING_BRANCH_CODE } from "@/modules/access/catalog";
 import { holds, type ActiveAccess } from "@/modules/access/session";
-import { readOperatingReport, type OperatingReport } from "@/modules/closing/operations";
+import { readOpening, readOperatingReport, type OpeningDrawers, type OperatingReport } from "@/modules/closing/operations";
 import { readGoLive, type GoLive } from "@/modules/golive/data";
 import { readProductMix, readStockDay, type ProductMix, type StockDay } from "@/modules/inventory/stock";
 import type { Reference, ReferenceSource } from "./steps";
@@ -10,6 +10,8 @@ import type { Reference, ReferenceSource } from "./steps";
 export interface DayData {
   date: string;
   report: OperatingReport;
+  /** The morning's opening cash per drawer and in total (null when it cannot be read). */
+  opening: OpeningDrawers | null;
   goLive: GoLive | null;
   mix: ProductMix | null;
   stock: StockDay | null;
@@ -38,12 +40,13 @@ export async function readDay(access: ActiveAccess, date: string | null): Promis
   const businessDate = date ?? first.branch.today;
   const report = date ? first : await readOperatingReport(businessDate, businessDate.slice(0, 7));
   const canStock = holds(access, "inventory.view", OPERATING_BRANCH_CODE);
-  const [goLive, mix, stock, references] = await Promise.all([
+  const [goLive, mix, stock, references, opening] = await Promise.all([
     readGoLive(),
     canStock ? readProductMix(businessDate).catch(() => null) : null,
     canStock ? readStockDay(businessDate).catch(() => null) : null,
     readReferences(businessDate),
+    readOpening(businessDate).catch(() => null),
   ]);
   const openEarlier = report.days.filter((d) => d.date < businessDate && (d.state === "draft" || d.state === "awaiting_review")).map((d) => d.date);
-  return { date: businessDate, report, goLive, mix, stock, references, openEarlier };
+  return { date: businessDate, report, opening, goLive, mix, stock, references, openEarlier };
 }

@@ -1,10 +1,11 @@
 // Verifies the deployed PILOT from a fresh browser session (no stored cookies or storage):
 //   1. the HTTPS sign-in page loads with the security headers and refuses a wrong password;
 //   2. the pilot login signs in (System Admin + manager + cashier at Maarif, designated for Excel);
-//   3. if the go-live settings are still open, saves SYNTHETIC ones (500 + 500 in the drawers);
-//   4. saves a synthetic day (cashier figures, count with drawer floats), reopens it in a NEW browser
-//      session and checks the saved figures, then closes it;
-//   5. downloads the day's daily statement as Excel and checks it is a real workbook with the floats.
+//   3. if the go-live settings are still open, saves SYNTHETIC ones (first live date yesterday, 500 + 500);
+//   4. saves that synthetic day (cashier figures, a count leaving 600 + 350 in the drawers), reopens it in
+//      a NEW browser session and checks the saved figures, then closes it;
+//   5. in another NEW session, checks that this morning opens with 600.00 and 350.00 per drawer, 950.00 total;
+//   6. downloads the day's daily statement as Excel and checks it is a real workbook with the floats.
 // Credentials come only from the environment and are never printed:
 //   PILOT_URL=https://….onrender.com PILOT_EMAIL=… PILOT_PASSWORD=… node scripts/pilot/hosted-check.mjs
 // Synthetic figures only. Every saved value is labelled SYNTHETIC in its notes.
@@ -96,10 +97,12 @@ try {
   // Today's branch business date, as the Workday shows it.
   await first.page.goto(`${base}/en`);
   const today = await first.page.locator("[data-business-date]").getAttribute("data-business-date");
+  // The synthetic day is yesterday, so this morning shows the floats it left (a future date cannot be opened).
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
   await first.page.goto(`${base}/en/admin/go-live`);
   const goLiveForm = first.page.locator('form[data-form="go-live"]');
   if (await goLiveForm.count()) {
-    await fill(goLiveForm, { first_live_date: today, opening_drawer_1: "500", opening_drawer_2: "500", opening_custody: "0",
+    await fill(goLiveForm, { first_live_date: yesterday, opening_drawer_1: "500", opening_drawer_2: "500", opening_custody: "0",
       evidence: "SYNTHETIC PILOT: not Abdo's figures; the real cutover uses his reviewed workbook." });
     await Promise.all([first.page.waitForURL(/notice=go_live_saved|error=/, { timeout: 60000 }), goLiveForm.locator('button[type="submit"]').click()]);
     check("synthetic go-live saved (500 + 500)", /notice=go_live_saved/.test(first.page.url()), first.page.url());
@@ -124,16 +127,16 @@ try {
     const form = await openForm(first.page, "count");
     const me = await form.locator('select[name="counter"] option').nth(1).getAttribute("value");
     const local = `${date}T23:30`;
-    await fill(form, { counter: me, local, qty20000: "42", qty10000: "1", drawer1: "500", drawer2: "500" });
+    await fill(form, { counter: me, local, qty20000: "42", qty10000: "1", drawer1: "600", drawer2: "350" });
     const r = await submit(first.page, form);
     if (r !== "saved") {
       // Before 23:30 branch time the count cannot be in the future: count at the current branch time.
       await first.page.goto(`${base}/en/cash-count?date=${date}`);
       const again = await openForm(first.page, "count");
       const current = await again.locator('[name="local"]').inputValue();
-      await fill(again, { counter: me, local: current, qty20000: "42", qty10000: "1", drawer1: "500", drawer2: "500" });
-      check("synthetic count with 500 + 500 saved", await submit(first.page, again) === "saved");
-    } else check("synthetic count with 500 + 500 saved", true);
+      await fill(again, { counter: me, local: current, qty20000: "42", qty10000: "1", drawer1: "600", drawer2: "350" });
+      check("synthetic count with 600 + 350 left in the drawers saved", await submit(first.page, again) === "saved");
+    } else check("synthetic count with 600 + 350 left in the drawers saved", true);
   }
   await first.context.close();
 
@@ -143,9 +146,9 @@ try {
   await second.page.goto(`${base}/en/daily-close?date=${date}`);
   const statement = await text(second.page, '[data-report="daily-statement"]');
   check("reopened: sales 10,000.00 and counted 8,500.00", /10,000\.00/.test(statement) && /8,500\.00/.test(statement), statement.slice(0, 300));
-  check("reopened: variance −20.00, floats 1,000.00, 7,500.00 set aside",
+  check("reopened: variance −20.00, floats 950.00, 7,550.00 set aside",
     /20\.00/.test(await text(second.page, '[data-report="daily-statement"] [data-variance]'))
-      && /1,000\.00/.test(await text(second.page, '[data-value="float-total"]')) && /7,500\.00/.test(await text(second.page, '[data-value="pending-deposit"]')));
+      && /950\.00/.test(await text(second.page, '[data-value="float-total"]')) && /7,550\.00/.test(await text(second.page, '[data-value="pending-deposit"]')));
   for (const command of ["submit", "close"]) {
     await second.page.goto(`${base}/en/daily-close?date=${date}`);
     if (await second.page.locator(`form[data-command="${command}"]`).count()) check(`day ${command}`, await submit(second.page, await openForm(second.page, command)) === "saved");
@@ -153,17 +156,27 @@ try {
   await second.page.goto(`${base}/en?date=${date}`);
   check("Workday shows the day closed", ["closed", "corrected"].includes(await second.page.locator("[data-close-state]").getAttribute("data-close-state") ?? ""));
   await second.page.screenshot({ path: path.join(shots, "pilot-workday.png"), fullPage: true });
+  await second.context.close();
+
+  // The next business morning, in another NEW session: the opening per drawer and the branch total.
+  const third = await freshPage(browser);
+  await signIn(third.page);
+  await third.page.goto(`${base}/en?date=${today}`);
+  const amount = async (key) => ((await text(third.page, `[data-section="opening"] [data-value="${key}"]`)).match(/[\d,]+\.\d{2}/) ?? [""])[0];
+  const morning = [await amount("opening-drawer-1"), await amount("opening-drawer-2"), await amount("opening-total")].join(" / ");
+  check(`next morning (${today}): drawer 1 600.00, drawer 2 350.00, total 950.00`, morning === "600.00 / 350.00 / 950.00", morning);
+  await third.page.screenshot({ path: path.join(shots, "pilot-next-morning.png"), fullPage: true });
 
   console.log("4. Excel download");
-  await second.page.goto(`${base}/en/reports/exports`);
-  const form = second.page.locator('form[data-form="export-daily_statement-day"]');
+  await third.page.goto(`${base}/en/reports/exports`);
+  const form = third.page.locator('form[data-form="export-daily_statement-day"]');
   await form.evaluate((el) => { let n = el.parentElement; while (n) { if (n instanceof HTMLDetailsElement) n.open = true; n = n.parentElement; } });
   await form.locator('[name="date"]').fill(date);
   await form.locator('[name="workbook_locale"]').selectOption("en");
-  await Promise.all([second.page.waitForURL(/\/reports\/exports\/[0-9a-f-]{36}/, { timeout: 120000 }), form.locator('button[type="submit"]').click()]);
-  const link = second.page.locator('[data-link="download"]');
+  await Promise.all([third.page.waitForURL(/\/reports\/exports\/[0-9a-f-]{36}/, { timeout: 120000 }), form.locator('button[type="submit"]').click()]);
+  const link = third.page.locator('[data-link="download"]');
   check("the export completes", await link.count() === 1);
-  const [file] = await Promise.all([second.page.waitForEvent("download", { timeout: 120000 }), link.click()]);
+  const [file] = await Promise.all([third.page.waitForEvent("download", { timeout: 120000 }), link.click()]);
   const target = path.join(shots, `pilot-daily-statement-${date}.xlsx`);
   await file.saveAs(target);
   const book = new ExcelJS.Workbook();
@@ -175,10 +188,11 @@ try {
   }));
   const num = (label) => Number(String(rows.get(label) ?? "").replace(/[^0-9.-]/g, ""));
   check("the downloaded file is an Excel workbook", rows.size > 10, `${rows.size} rows`);
-  check("Excel: 500.00 in each drawer, next opening 1,000.00",
-    num("Left in drawer 1") === 500 && num("Left in drawer 2") === 500 && num("Next day's opening (both drawers)") === 1000);
-  check("no console errors", first.errors.length + second.errors.length === 0, redact([...first.errors, ...second.errors].join(" | ")));
-  await second.context.close();
+  check("Excel: 600.00 and 350.00 left in the drawers, next opening 950.00",
+    num("Left in drawer 1") === 600 && num("Left in drawer 2") === 350 && num("Next day's opening (both drawers)") === 950,
+    `${rows.get("Left in drawer 1")} / ${rows.get("Left in drawer 2")} / ${rows.get("Next day's opening (both drawers)")}`);
+  check("no console errors", first.errors.length + second.errors.length + third.errors.length === 0, redact([...first.errors, ...second.errors, ...third.errors].join(" | ")));
+  await third.context.close();
 } catch (error) {
   check("unexpected failure", false, redact(error?.message ?? error));
 } finally {
