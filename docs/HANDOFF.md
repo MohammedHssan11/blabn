@@ -4,7 +4,7 @@ For the Phase 11 branch operations release, see the [developer handoff](phase11/
 
 Read this first in every session, then compare it with the actual repository state (`git status`, `git log -3`, `git fetch` and the PR list) before continuing. Update it after each meaningful task and before ending a session.
 
-_Last updated: 26 November 2026. [Phase 10](#phase-10-status) and the [Phases 6–10 audit](#independent-audit-of-phases-610-26-november-2026) are merged; both the local and hosted databases are at migration `20261128090000`. **Abdo's acceptance walkthrough is still pending.** At the last staff check on 25 November, no production staff account existed; provision and verify Abdo before Excel export designation. See the [hosted deployment record](#hosted-deployment)._
+_Last updated: 4 December 2026. `main` is at the PR #24 merge (`371a1ba`): drawer floats at close, next-day opening per drawer, and the hosted Excel download fix. The hosted project `xitryskkqgtkpdawddqe` is at migration `20261204110000` and holds only the **synthetic web pilot** (https://blaban-maarif-pilot.vercel.app, Vercel Hobby, deployed commit `e76de1f`); it must be emptied before the real cutover ([removal](pilot/RENDER_PILOT.md#removing-the-pilot-data-before-the-real-cutover)). **Abdo's account and acceptance walkthrough are still pending**, as are the real opening figures. Camera attendance (draft PR #21) is separate and not part of this release. See the [hosted deployment record](#hosted-deployment)._
 
 The bilingual workspace uses the [B.Laban interface refresh](BRAND_DESIGN.md). Phase 4 implements the [confirmed daily close and Yawmeya workflow](phase4/OPERATING_CLOSE.md) on the signed-in person's Supabase session.
 
@@ -20,7 +20,7 @@ The bilingual workspace uses the [B.Laban interface refresh](BRAND_DESIGN.md). P
 | Phase 9 | [PR #16](https://github.com/MohammedHssan11/blabn/pull/16) merged into main at `9b25afbb27a96c880ec4b344db81a8693c6808e6`. |
 | Development baseline | Audit [PR #19](https://github.com/MohammedHssan11/blabn/pull/19) merged at `a473cba67d77d50b0e542d91d52813108f8ce31f`; deployment record [PR #18](https://github.com/MohammedHssan11/blabn/pull/18) merged at `febae4a772345ef029cce7dabd18f282a4fc7ff5`. |
 | Phase 9 validation copy | `C:\Users\mh978\Downloads\abdo-p9-validation\` with the running disposable stack `balaban-p9` (API `127.0.0.1:59321`, Postgres `127.0.0.1:59322`). Synthetic desktop Excel samples are in `C:\Users\mh978\Downloads\abdo\outputs\phase9\`. |
-| Hosted Supabase | Shared project `xitryskkqgtkpdawddqe`. Hosted migration history matches `main` through `20261128090000` (26 November 2026). Deploy with `npx supabase db push --linked --dry-run` first; never use `--include-seed`, because the seed files are local test data. |
+| Hosted Supabase | Shared project `xitryskkqgtkpdawddqe`. Hosted migration history matches `main` through `20261204110000` (4 December 2026); it currently holds only synthetic pilot data. Deploy with `npx supabase db push --linked --dry-run` first; never use `--include-seed`, because the seed files are local test data. |
 | Local tooling | `npm ci` installs the pinned Supabase CLI 2.122.1. Use `npx supabase …`; an older global CLI cannot read `supabase/config.toml`. |
 | Phase 2 pull request | [PR #2](https://github.com/MohammedHssan11/blabn/pull/2), merged. |
 | Local-only material | `C:\Users\mh978\Downloads\abdo\abdo temp\`, `...\outputs\`, `...\archive\`, `...\screenshot\` — outside Git; keep them out of commits. |
