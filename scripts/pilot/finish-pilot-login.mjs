@@ -2,7 +2,7 @@
 // synthetic Maarif day alone: branch membership, the manager group (counts and closes) and the cashier group
 // (sales figures) at Maarif, and the Excel designation (app_private.report_export_owners). Idempotent.
 //
-//   node scripts/pilot/finish-pilot-login.mjs --email <address> (--linked | --local [--workdir <dir>])
+//   node scripts/pilot/finish-pilot-login.mjs --email <address> (--linked | --local) [--workdir <dir>]
 //
 // It runs the SQL through the Supabase CLI and prints only the resulting groups.
 import { execFileSync } from "node:child_process";
@@ -41,7 +41,8 @@ const report = `select string_agg(group_key || coalesce('@' || b.code, ''), ', '
 from public.staff_group_assignments a join public.staff_accounts s on s.user_id = a.staff_id and lower(s.email) = '${email}'
 left join public.branches b on b.id = a.branch_id;`;
 const cli = path.join(root, "node_modules", ".bin", process.platform === "win32" ? "supabase.cmd" : "supabase");
-const target = args.includes("--linked") ? ["--linked"] : ["--local", ...(opt("workdir") ? ["--workdir", opt("workdir")] : [])];
+const workdir = opt("workdir") ? ["--workdir", opt("workdir")] : [];
+const target = [args.includes("--linked") ? "--linked" : "--local", ...workdir];
 // Each statement goes through stdin on its own: a multi-line argument does not survive the Windows command
 // shell, and the CLI sends one prepared statement per call.
 const query = (statement) => execFileSync(cli, ["db", "query", ...target, "-o", "json"], { input: statement, encoding: "utf8", shell: process.platform === "win32", stdio: ["pipe", "pipe", "inherit"] });

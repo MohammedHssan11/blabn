@@ -299,6 +299,16 @@ Open items:
 
 ## Hosted deployment
 
+**4 December 2026: the hosted Branch Operations project `xitryskkqgtkpdawddqe` became the SYNTHETIC Maarif web pilot's database** (branch `claude/cash-float-pilot`, commit `3a1aae7`; procedure and removal plan in [pilot/RENDER_PILOT.md](pilot/RENDER_PILOT.md)).
+
+| Step | Result |
+|---|---|
+| Read-only audit before use | Migration history: this application's 20 migrations through `20261128130000` (Phase 11 was already applied, later than the 26 November record below); schemas: only this application's plus Supabase's own. Non-empty tables: only reference rows the migrations insert (`catalog_units` 8, `comparison_sources` 1, `permissions` 26, `permission_groups` 6, `group_permissions` 47, the private `report-exports` bucket, migration histories). `auth.users`, organizations, branches, staff, days, stock, orders, exports, `storage.objects`, vault secrets and edge functions: 0. `pg_stat_statements` since its 30 November reset: no `anon` or `authenticated` call. Only this repository's local hosted profile (site `http://127.0.0.1:3100`) references the project; Attendance uses its own project and its migration `20261129090000` was never applied here. Conclusion: dedicated, empty, unused, so every row after this point is pilot data. |
+| Migrations | `db push --dry-run` listed only `20261204090000_cash_drawer_floats.sql` and `20261204100000_cash_opening_drawers.sql` (seeds `[]`, roles `[]`); `db push --yes` applied both; the second dry run reports up to date. Verified: `app_operating_opening(text,date)` and the 7-argument go-live save exist, `authenticated` may execute, `anon` may not, `operating_go_live` has both drawer columns. |
+| Auth settings (`config push`, only these four) | `site_url` `https://blaban-maarif-pilot.onrender.com`; redirect `https://blaban-maarif-pilot.onrender.com/**`; **sign-ups disabled (they had been enabled)**; minimum password length 10 (was 6). Confirmations, MFA, OTP and rate limits were left at their hosted values. |
+| Pilot data | Organization "Synthetic Pilot Organization" (branches maarif, alquds, bourgogne) and one synthetic verification login, `pilot-verify@maarif-pilot.test` (System Admin, Maarif manager and cashier, Excel owner), created with `bootstrap-admin.mjs --confirm-remote` and `finish-pilot-login.mjs --linked`. Its password is not in Git or any report. No seed, catalog or workbook figure was loaded. |
+| Before the real cutover | Remove all pilot data as in [pilot/RENDER_PILOT.md](pilot/RENDER_PILOT.md#removing-the-pilot-data-before-the-real-cutover) and re-run the audit query until only the reference rows remain. |
+
 **26 November 2026: audit migration `20261128090000_audit_phases6_10_fixes.sql` was applied to shared project `xitryskkqgtkpdawddqe` from merged `main` at `a473cba67d77d50b0e542d91d52813108f8ce31f`.**
 
 | Step | Result |
