@@ -54,6 +54,9 @@ function buildPayload(command: Command, change: Change | null, form: FormData): 
         if (quantity !== null) quantities[denomination] = quantity;
       }
       Object.assign(data, { quantities, local: value("local"), counter: value("counter") });
+      // Abdo's cash rule: the cash left in each drawer becomes the next day's opening.
+      money("drawer1");
+      money("drawer2");
       break;
     }
     case "entry":
@@ -100,8 +103,10 @@ export async function saveOperatingCommand(
   if (result.error) {
     const code = result.error.code;
     // CT110, CT111 and CT113: the Phase 11 first live date and reviewed opening balances.
+    // CT114 and CT115: the drawer floats and the cash set aside for the bank.
     const error = code === "40001" ? "conflict" : code === "23505" ? "duplicate" : code === "42501" ? "denied"
       : code === "CT110" ? "go_live_unset" : code === "CT111" ? "go_live_before_date" : code === "CT113" ? "go_live_opening"
+      : code === "CT114" ? "drawer_floats" : code === "CT115" ? "deposit_exceeds"
       : code.startsWith("22") ? "invalid" : "unavailable";
     redirect(`${base}&error=${error}`);
   }

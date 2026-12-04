@@ -56,9 +56,13 @@ export default async function GoLivePage({ params, searchParams }: {
             <input type="date" name="first_live_date" required defaultValue={goLive.firstLiveDate ?? ""} />
           </label>
           <p className="legend">{t("goLive.firstLiveDateNote", { today: formatBusinessDate(goLive.today, locale) })}</p>
-          <label>{t("goLive.openingCash")}
-            <input name="opening_cash" inputMode="decimal" dir="ltr" required defaultValue={money(goLive.openingCash)} />
+          <label>{t("goLive.openingDrawer1")}
+            <input name="opening_drawer_1" inputMode="decimal" dir="ltr" required placeholder="500.00" defaultValue={money(goLive.openingDrawer1)} />
           </label>
+          <label>{t("goLive.openingDrawer2")}
+            <input name="opening_drawer_2" inputMode="decimal" dir="ltr" required placeholder="500.00" defaultValue={money(goLive.openingDrawer2)} />
+          </label>
+          <p className="legend">{t("goLive.drawersNote")}</p>
           <label>{t("goLive.openingCustody")}
             <input name="opening_custody" inputMode="decimal" dir="ltr" required defaultValue={money(goLive.openingCustody)} />
           </label>
@@ -76,6 +80,10 @@ export default async function GoLivePage({ params, searchParams }: {
           <h2>{t("goLive.savedTitle")}</h2>
           <dl className="kv">
             <div><dt>{t("goLive.firstLiveDate")}</dt><dd data-value="first-live-date">{formatBusinessDate(goLive.firstLiveDate, locale)}</dd></div>
+            {goLive.openingDrawer1 !== null ? <>
+              <div><dt>{t("goLive.openingDrawer1")}</dt><dd data-value="opening-drawer-1">{formatMad(goLive.openingDrawer1, locale)}</dd></div>
+              <div><dt>{t("goLive.openingDrawer2")}</dt><dd data-value="opening-drawer-2">{formatMad(goLive.openingDrawer2, locale)}</dd></div>
+            </> : null}
             <div><dt>{t("goLive.openingCash")}</dt><dd data-value="opening-cash">{formatMad(goLive.openingCash, locale)}</dd></div>
             <div><dt>{t("goLive.openingCustody")}</dt><dd data-value="opening-custody">{formatMad(goLive.openingCustody, locale)}</dd></div>
             <div><dt>{t("goLive.evidence")}</dt><dd>{goLive.evidence}</dd></div>

@@ -12,8 +12,11 @@ import { OPERATING_BRANCH_CODE } from "@/modules/access/catalog";
 export type GoLive = {
   configured: boolean;
   firstLiveDate: BusinessDate | null;
-  /** Centimes. */
+  /** Centimes: drawer 1 + drawer 2. */
   openingCash: number | null;
+  /** Centimes; blank on settings saved before the opening was recorded per drawer. */
+  openingDrawer1: number | null;
+  openingDrawer2: number | null;
   /** Centimes. */
   openingCustody: number | null;
   evidence: string | null;
@@ -38,6 +41,8 @@ export function parseGoLive(raw: unknown): GoLive {
     configured: r.configured === true,
     firstLiveDate: dateOrNull(r.firstLiveDate),
     openingCash: intOrNull(r.openingCash),
+    openingDrawer1: intOrNull(r.openingDrawer1),
+    openingDrawer2: intOrNull(r.openingDrawer2),
     openingCustody: intOrNull(r.openingCustody),
     evidence: typeof r.evidence === "string" ? r.evidence : null,
     revision: intOrNull(r.revision) ?? 0,
@@ -63,7 +68,9 @@ export async function readGoLive(branch: string = OPERATING_BRANCH_CODE): Promis
 export type GoLiveInput = {
   revision: number;
   firstLiveDate: BusinessDate;
-  openingCash: number;
+  /** Centimes counted in each drawer; the branch opening cash is their sum. */
+  openingDrawer1: number;
+  openingDrawer2: number;
   openingCustody: number;
   evidence: string;
 };
@@ -74,7 +81,8 @@ export async function saveGoLive(input: GoLiveInput, branch: string = OPERATING_
     p_branch: branch,
     p_expected_revision: input.revision,
     p_first_live_date: input.firstLiveDate,
-    p_opening_cash: input.openingCash,
+    p_drawer_1: input.openingDrawer1,
+    p_drawer_2: input.openingDrawer2,
     p_opening_custody: input.openingCustody,
     p_evidence: input.evidence,
   });

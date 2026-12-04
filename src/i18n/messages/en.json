@@ -880,7 +880,9 @@
       "unavailable": "The day could not be saved. Try again.",
       "go_live_unset": "Live daily records have not started: the first live business date and opening balances are not set yet.",
       "go_live_before_date": "This date is before the first live business date, or the first live day has not been saved yet. Start with the first live business date.",
-      "go_live_opening": "The opening balances come from the go-live settings. Reload the page and save again."
+      "go_live_opening": "The opening balances come from the go-live settings. Reload the page and save again.",
+      "drawer_floats": "Enter the cash left in drawer 1 and drawer 2 (0 is allowed). Together they cannot exceed the counted cash, and a day closes only with both.",
+      "deposit_exceeds": "This deposit is more than the cash set aside for the bank. The drawer floats stay in the drawers: check the amount, or correct the count."
     },
     "saved": "The change was saved.",
     "postedTotals": "Posted totals",
@@ -895,7 +897,13 @@
     "enterCancellation": "Add cancellation",
     "history": "Revision history",
     "download": "Download the day and its report basis (CSV)",
-    "goLiveOpening": "This is the first live day. It opens with the reviewed balances from the go-live settings."
+    "goLiveOpening": "This is the first live day. It opens with the reviewed balances from the go-live settings.",
+    "drawerFloats": "Cash left in the drawers for the next day",
+    "drawerFloatsHint": "Enter the actual amount left in each drawer after the count (normally 500.00 each; any amount is allowed, including 0). Together they are the next business day's opening. The rest of the counted cash is set aside for the bank deposit.",
+    "drawer1": "Drawer 1",
+    "drawer2": "Drawer 2",
+    "floatTotal": "Next day's opening (drawer 1 + drawer 2)",
+    "pendingDeposit": "Set aside for the bank, not yet deposited"
   },
   "catalog": {
     "title": "Catalog and recipes",
@@ -1725,7 +1733,10 @@
       "live": "{date}. Live records run from that date.",
       "balances": "Reviewed opening balances: cash {cash}, purchasing custody {custody}.",
       "manage": "Go-live settings"
-    }
+    },
+    "openingDrawer1": "Opening cash in drawer 1 (MAD)",
+    "openingDrawer2": "Opening cash in drawer 2 (MAD)",
+    "drawersNote": "Count each drawer for the first live day. The branch opening cash is drawer 1 + drawer 2."
   },
   "connection": {
     "offline": "No connection. Nothing can be saved now. When the connection returns, check that your last save appears on the page before you send it again.",
@@ -1793,7 +1804,8 @@
         "title": "Bank deposit",
         "done": "Deposit recorded.",
         "todo": "Record the deposit with its slip number.",
-        "waiting": "After the close."
+        "waiting": "After the close.",
+        "partial": "Part of the cash set aside is still to be deposited."
       },
       "stock_count": {
         "title": "Stock count",
@@ -1807,11 +1819,20 @@
         "waiting": "After the day is closed."
       }
     },
+    "opening": {
+      "title": "Opening this morning",
+      "drawer1": "Drawer 1",
+      "drawer2": "Drawer 2",
+      "total": "Branch total",
+      "fromClose": "Cash left in the drawers at the close of {date}.",
+      "fromGoLive": "The go-live opening per drawer.",
+      "noDrawers": "No split per drawer: the previous day was closed without drawer floats, so this is the book balance."
+    },
     "cash": {
       "title": "Cash drawer",
       "none": "No figures for this day yet.",
       "salesCash": "Cash sales (receipt)",
-      "bookOpening": "Opening balance (book)",
+      "bookOpening": "Opening balance",
       "expenses": "Paid out of the drawer",
       "expected": "Expected at the count",
       "counted": "Counted in the drawer",
@@ -1820,7 +1841,10 @@
       "physicalAfter": "Left in the drawer after the deposit",
       "bookClosing": "Book balance at the end of the day",
       "notCounted": "The drawer is not counted yet: no variance (not zero).",
-      "bookVsPhysical": "The book balance differs from the cash actually left: the app carries the book balance to the next day (the rule approved today). Should the next day open with the book balance or the physical cash? That decision waits for Abdo."
+      "bookVsPhysical": "This day was counted without drawer floats, so the next day opens with the book balance (the rule used before the drawer floats).",
+      "floatTotal": "Left in the drawers for the next day",
+      "pendingDeposit": "Set aside for the bank",
+      "floatRule": "The next day opens with the cash left in the drawers, not the book balance. This day's variance stays on this day."
     },
     "issues": "Needs your attention",
     "issue": {

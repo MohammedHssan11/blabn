@@ -13,16 +13,18 @@ export type GoLiveError = "forbidden" | "invalid_input" | "go_live_stale" | "go_
 export function readGoLiveForm(get: (name: string) => string): GoLiveInput | null {
   const revision = Number(get("revision"));
   const firstLiveDate = get("first_live_date").trim();
-  const cash = parseMadInput(get("opening_cash"));
+  const drawer1 = parseMadInput(get("opening_drawer_1"));
+  const drawer2 = parseMadInput(get("opening_drawer_2"));
   const custody = parseMadInput(get("opening_custody"));
   const evidence = get("evidence").trim();
   if (!Number.isSafeInteger(revision) || revision < 0 || !isBusinessDate(firstLiveDate)
     || firstLiveDate < "2000-01-01"
-    || typeof cash !== "number" || cash < 0 || typeof custody !== "number" || custody < 0
+    || typeof drawer1 !== "number" || drawer1 < 0 || typeof drawer2 !== "number" || drawer2 < 0
+    || typeof custody !== "number" || custody < 0
     || evidence.length < 1 || evidence.length > 500) {
     return null;
   }
-  return { revision, firstLiveDate, openingCash: cash, openingCustody: custody, evidence };
+  return { revision, firstLiveDate, openingDrawer1: drawer1, openingDrawer2: drawer2, openingCustody: custody, evidence };
 }
 
 export function mapGoLiveError(code: string | undefined): GoLiveError {

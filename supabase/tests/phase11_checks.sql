@@ -52,8 +52,8 @@ begin
      and not has_table_privilege('anon', 'public.operating_go_live', 'select')
      and not has_table_privilege('service_role', 'public.operating_go_live', 'insert,update,delete'),
     'go-live settings are written only through the checked command';
-  assert has_function_privilege('authenticated', 'public.app_operating_go_live_save(text,integer,date,bigint,bigint,text)', 'execute')
-     and not has_function_privilege('anon', 'public.app_operating_go_live_save(text,integer,date,bigint,bigint,text)', 'execute')
+  assert has_function_privilege('authenticated', 'public.app_operating_go_live_save(text,integer,date,bigint,bigint,bigint,text)', 'execute')
+     and not has_function_privilege('anon', 'public.app_operating_go_live_save(text,integer,date,bigint,bigint,bigint,text)', 'execute')
      and not has_function_privilege('anon', 'public.app_operating_go_live(text)', 'execute'),
     'only signed-in people may call the go-live commands';
   assert not exists (select 1 from public.operating_days d join public.branches b on b.id = d.branch_id where b.code = 'maarif'),
@@ -78,21 +78,21 @@ begin
   assert not (r ->> 'configured')::boolean and (r ->> 'revision')::int = 0 and not (r ->> 'locked')::boolean, 'nothing configured yet';
 
   -- Only the configuration permission may save them.
-  perform public.phase11_expect('42501', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 'x')$q$);
+  perform public.phase11_expect('42501', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 0, 'x')$q$);
   perform public.phase11_act_as(manager);
-  perform public.phase11_expect('42501', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 'x')$q$);
+  perform public.phase11_expect('42501', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 0, 'x')$q$);
   perform public.phase11_act_as(outsider);
   perform public.phase11_expect('42501', $q$select public.app_operating_go_live('maarif')$q$);
 
   perform public.phase11_act_as(admin);
-  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', -1, 0, 'x')$q$);
-  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, '   ')$q$);
-  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('maarif', 0, 'infinity', 0, 0, 'x')$q$);
-  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('alquds', 0, '2026-10-05', 0, 0, 'x')$q$);
-  perform public.phase11_expect('40001', $q$select public.app_operating_go_live_save('maarif', 1, '2026-10-05', 0, 0, 'x')$q$);
+  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', -1, 0, 0, 'x')$q$);
+  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 0, '   ')$q$);
+  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('maarif', 0, 'infinity', 0, 0, 0, 'x')$q$);
+  perform public.phase11_expect('22023', $q$select public.app_operating_go_live_save('alquds', 0, '2026-10-05', 0, 0, 0, 'x')$q$);
+  perform public.phase11_expect('40001', $q$select public.app_operating_go_live_save('maarif', 1, '2026-10-05', 0, 0, 0, 'x')$q$);
 
   -- A future date is allowed (the branch may start later).
-  r := public.app_operating_go_live_save('maarif', 0, '2027-01-03', 120000, 50000, 'P11 synthetic count sheet');
+  r := public.app_operating_go_live_save('maarif', 0, '2027-01-03', 60000, 60000, 50000, 'P11 synthetic count sheet');
   assert (r ->> 'revision')::int = 1;
   r := public.app_operating_go_live('maarif');
   assert (r ->> 'firstLiveDate')::date = '2027-01-03' and (r ->> 'openingCash')::bigint = 120000
@@ -101,8 +101,8 @@ begin
     'the comparison and planning start date follows';
 
   -- Before the first live day opens it can change; both values are audited.
-  perform public.phase11_expect('40001', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 'x')$q$);
-  r := public.app_operating_go_live_save('maarif', 1, '2026-10-05', 300000, 7500, 'P11 reviewed opening, revised');
+  perform public.phase11_expect('40001', $q$select public.app_operating_go_live_save('maarif', 0, '2026-10-05', 0, 0, 0, 'x')$q$);
+  r := public.app_operating_go_live_save('maarif', 1, '2026-10-05', 150000, 150000, 7500, 'P11 reviewed opening, revised');
   assert (r ->> 'revision')::int = 2;
   select changes into audit from public.audit_log where action = 'go_live.saved' order by id desc limit 1;
   assert (audit #>> '{before,first_live_date}') = '2027-01-03' and (audit #>> '{after,first_live_date}') = '2026-10-05'
@@ -149,7 +149,8 @@ begin
   assert (report #>> '{day,summary,closingCash}')::bigint = 370000, 'opening 3,000.00 + POS cash 700.00';
 
   perform public.app_operating_command('maarif', live, 'count', 1, gen_random_uuid(),
-    jsonb_build_object('counter', manager, 'local', to_char(live, 'YYYY-MM-DD') || 'T22:00', 'quantities', jsonb_build_object('100', 3700)));
+    jsonb_build_object('counter', manager, 'local', to_char(live, 'YYYY-MM-DD') || 'T22:00', 'quantities', jsonb_build_object('100', 3700),
+    'drawer1', 200000, 'drawer2', 170000));
   perform public.app_operating_command('maarif', live, 'submit', 2, gen_random_uuid(), '{}');
   perform public.phase11_act_as(manager);
   perform public.app_operating_command('maarif', live, 'close', 3, gen_random_uuid(), '{}');
@@ -161,7 +162,7 @@ begin
   perform public.app_operating_command('maarif', live + 1, 'save', 0, gen_random_uuid(),
     jsonb_build_object('sales', 1000, 'posCash', 1000, 'card', 0, 'cashier', cashier));
   report := public.app_operating_report('maarif', live + 1, date_trunc('month', live)::date);
-  assert (report #>> '{day,summary,openingCash}')::bigint = 370000, 'day two opens with day one''s closing cash';
+  assert (report #>> '{day,summary,openingCash}')::bigint = 370000, 'day two opens with the drawer floats left at day one''s close';
   perform public.phase11_expect('CT111', format($q$select public.app_operating_command('maarif', %L, 'save', 0, gen_random_uuid(),
     '{"sales":1000,"posCash":1000,"card":0}')$q$, live - 3));
 
@@ -169,7 +170,7 @@ begin
   perform public.phase11_act_as(admin);
   r := public.app_operating_go_live('maarif');
   assert (r ->> 'locked')::boolean and (r ->> 'firstDay')::date = live;
-  perform public.phase11_expect('CT112', format($q$select public.app_operating_go_live_save('maarif', 2, %L, 300000, 7500, 'late change')$q$, live));
+  perform public.phase11_expect('CT112', format($q$select public.app_operating_go_live_save('maarif', 2, %L, 150000, 150000, 7500, 'late change')$q$, live));
   perform public.phase11_expect('CT112', $q$select public.app_comparison_settings_save('maarif', 3, null, null, '2026-10-01')$q$);
 
   -- Stock records before the first live date are refused; on the date they are accepted.

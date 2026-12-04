@@ -13,19 +13,20 @@ const migrations = path.resolve(__dirname, "..", "supabase", "migrations");
 const read = (file: string) => readFileSync(path.join(migrations, file), "utf8").replace(/\r\n/g, "\n");
 
 const form = (values: Record<string, string>) => (name: string) => values[name] ?? "";
-const valid = { revision: "0", first_live_date: "2026-12-01", opening_cash: "1234.50", opening_custody: "0", evidence: "Count sheet of 30 Nov, checked by Abdo" };
+const valid = { revision: "0", first_live_date: "2026-12-01", opening_drawer_1: "1234.50", opening_drawer_2: "0", opening_custody: "0", evidence: "Count sheet of 30 Nov, checked by Abdo" };
 
 describe("go-live form (Phase 11)", () => {
   it("reads MAD amounts as centimes and keeps an explicit zero", () => {
     expect(readGoLiveForm(form(valid))).toEqual({
-      revision: 0, firstLiveDate: "2026-12-01", openingCash: 123450, openingCustody: 0, evidence: "Count sheet of 30 Nov, checked by Abdo",
+      revision: 0, firstLiveDate: "2026-12-01", openingDrawer1: 123450, openingDrawer2: 0, openingCustody: 0, evidence: "Count sheet of 30 Nov, checked by Abdo",
     });
-    expect(readGoLiveForm(form({ ...valid, opening_cash: "١٢٣٤٫٥" }))?.openingCash).toBe(123450);
+    expect(readGoLiveForm(form({ ...valid, opening_drawer_1: "١٢٣٤٫٥" }))?.openingDrawer1).toBe(123450);
+    expect(readGoLiveForm(form({ ...valid, opening_drawer_1: "500", opening_drawer_2: "450.5" }))).toMatchObject({ openingDrawer1: 50000, openingDrawer2: 45050 });
   });
 
   it("refuses blank, negative or malformed balances, a bad date and an empty note", () => {
     for (const change of [
-      { opening_cash: "" }, { opening_custody: "" }, { opening_cash: "-1" }, { opening_cash: "1.234" }, { opening_cash: "abc" },
+      { opening_drawer_1: "" }, { opening_drawer_2: "" }, { opening_custody: "" }, { opening_drawer_1: "-1" }, { opening_drawer_2: "1.234" }, { opening_drawer_1: "abc" },
       { first_live_date: "" }, { first_live_date: "2026-02-30" }, { first_live_date: "1999-12-31" },
       { evidence: "   " }, { evidence: "x".repeat(501) }, { revision: "-1" }, { revision: "x" },
     ]) {

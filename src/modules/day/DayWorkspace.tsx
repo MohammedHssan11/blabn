@@ -41,7 +41,7 @@ function StepRow({ step, locale, t, index, current, canOpen }: {
 
 export async function DayWorkspace({ locale, access, data }: { locale: Locale; access: ActiveAccess; data: DayData }) {
   const t = createTranslator(locale);
-  const { date, report, goLive, mix, stock, references, openEarlier } = data;
+  const { date, report, opening, goLive, mix, stock, references, openEarlier } = data;
   const day = report.day;
   const beforeLive = !!goLive?.firstLiveDate && date < goLive.firstLiveDate;
   const canWork = !beforeLive && date <= report.branch.today
@@ -139,6 +139,23 @@ export async function DayWorkspace({ locale, access, data }: { locale: Locale; a
         <div className="day-side">
           <section className="card day-cash" aria-labelledby="day-cash-title" data-section="cash">
             <h2 id="day-cash-title">{t("day.cash.title")}</h2>
+            {opening?.total != null ? (
+              <div className="day-opening" data-section="opening">
+                <h3>{t("day.opening.title")}</h3>
+                <dl className="cash-lines">
+                  {opening.drawer1 !== null && opening.drawer2 !== null ? <>
+                    <div><dt>{t("day.opening.drawer1")}</dt><dd data-value="opening-drawer-1"><Money value={opening.drawer1} locale={locale} /></dd></div>
+                    <div><dt>{t("day.opening.drawer2")}</dt><dd data-value="opening-drawer-2"><Money value={opening.drawer2} locale={locale} /></dd></div>
+                  </> : null}
+                  <div className="sum"><dt>{t("day.opening.total")}</dt><dd data-value="opening-total"><Money value={opening.total} locale={locale} /></dd></div>
+                </dl>
+                <p className="legend" data-note="opening-source">
+                  {opening.source === "close" && opening.sourceDate
+                    ? t("day.opening.fromClose", { date: formatBusinessDate(opening.sourceDate, locale, "short") })
+                    : opening.source === "go_live" ? t("day.opening.fromGoLive") : t("day.opening.noDrawers")}
+                </p>
+              </div>
+            ) : null}
             {!cash ? <p className="legend">{t("day.cash.none")}</p> : (
               <>
                 <dl className="cash-lines">
@@ -149,11 +166,17 @@ export async function DayWorkspace({ locale, access, data }: { locale: Locale; a
                   <div className="sum"><dt>{t("day.cash.counted")}</dt><dd data-value="counted"><Money value={cash.counted} locale={locale} /></dd></div>
                   <div className={`sum variance ${size ?? ""}`}><dt>{t("day.cash.variance")}</dt><dd data-value="variance"><Money value={cash.variance} locale={locale} signed /></dd></div>
                   <div><dt>{t("day.cash.remitted")}</dt><dd data-value="remitted"><Money value={cash.remitted} locale={locale} /></dd></div>
-                  <div><dt>{t("day.cash.physicalAfter")}</dt><dd data-value="physical-after"><Money value={cash.physicalAfter} locale={locale} /></dd></div>
-                  <div><dt>{t("day.cash.bookClosing")}</dt><dd data-value="book-closing"><Money value={cash.bookClosing} locale={locale} /></dd></div>
+                  {cash.floatTotal !== null ? <>
+                    <div className="sum"><dt>{t("day.cash.floatTotal")}</dt><dd data-value="float-total"><Money value={cash.floatTotal} locale={locale} /></dd></div>
+                    <div><dt>{t("day.cash.pendingDeposit")}</dt><dd data-value="pending-deposit"><Money value={cash.pendingDeposit} locale={locale} /></dd></div>
+                  </> : <>
+                    <div><dt>{t("day.cash.physicalAfter")}</dt><dd data-value="physical-after"><Money value={cash.physicalAfter} locale={locale} /></dd></div>
+                    <div><dt>{t("day.cash.bookClosing")}</dt><dd data-value="book-closing"><Money value={cash.bookClosing} locale={locale} /></dd></div>
+                  </>}
                 </dl>
                 {cash.counted === null ? <p className="legend">{t("day.cash.notCounted")}</p> : null}
-                {cash.physicalAfter !== null && cash.bookClosing !== null && cash.physicalAfter !== cash.bookClosing ? (
+                {cash.floatTotal !== null ? <p className="legend" data-note="float-rule">{t("day.cash.floatRule")}</p> : null}
+                {cash.floatTotal === null && cash.physicalAfter !== null && cash.bookClosing !== null && cash.physicalAfter !== cash.bookClosing ? (
                   <p className="legend" data-note="book-vs-physical">{t("day.cash.bookVsPhysical")}</p>
                 ) : null}
               </>

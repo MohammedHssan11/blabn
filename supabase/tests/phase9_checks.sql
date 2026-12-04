@@ -260,6 +260,11 @@ begin
   assert (select count(*) from storage.objects where bucket_id = 'report-exports' and name = path) = 1, 'readable by the requester';
   perform set_config('storage.operation', 'storage.object.sign', true);
   assert (select count(*) from storage.objects where bucket_id = 'report-exports' and name = path) = 0, 'not available for signing';
+  -- Hosted Storage labels the same authenticated download with its legacy name.
+  perform set_config('storage.operation', 'object.get_authenticated_info', true);
+  assert (select count(*) from storage.objects where bucket_id = 'report-exports' and name = path) = 1, 'readable under the hosted download name';
+  perform set_config('storage.operation', 'storage.object.list', true);
+  assert (select count(*) from storage.objects where bucket_id = 'report-exports' and name = path) = 0, 'not listable';
   perform set_config('storage.operation', 'storage.object.get_authenticated', true);
   perform public.phase9_act_as(null);
   delete from app_private.report_export_owners where staff_id = admin;

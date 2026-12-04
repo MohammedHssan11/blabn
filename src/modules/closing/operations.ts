@@ -48,6 +48,9 @@ export interface PhysicalCount {
   local: string;
   total: number;
   quantities: Record<string, number>;
+  /** Cash left in drawer 1 and drawer 2 at the count (centimes); the next day's physical opening. */
+  drawers?: { "1": number; "2": number } | null;
+  floatTotal?: number | null;
 }
 
 export interface OperatingData {
@@ -81,6 +84,11 @@ export interface OperatingSummary {
   average: number | null;
   cardRatio: number | null;
   remittanceRatio: number | null;
+  /** Drawer floats left at the count, their total, and the cash still set aside for the bank (blank without floats). */
+  drawer1?: number | null;
+  drawer2?: number | null;
+  floatTotal?: number | null;
+  pendingDeposit?: number | null;
 }
 
 export interface HistoryEntry {
@@ -127,6 +135,25 @@ export async function readOperatingReport(date: string | null, month: string | n
   if (result.error?.code === "P0002") throw new ReportBasisNotFound();
   if (result.error) throw new Error(`Daily close read failed (${result.error.code}).`);
   return result.data as OperatingReport;
+}
+
+/** A business day's opening cash, per drawer when the last close (or the go-live) recorded both floats. */
+export interface OpeningDrawers {
+  /** Branch opening total (blank before the first live date). */
+  total: number | null;
+  drawer1: number | null;
+  drawer2: number | null;
+  source: "close" | "go_live" | null;
+  /** The closed day (or the first live date) the drawer amounts come from. */
+  sourceDate: string | null;
+}
+
+export async function readOpening(date: string): Promise<OpeningDrawers> {
+  const client = await createUserClient();
+  const result = await client.rpc("app_operating_opening", { p_branch: OPERATING_BRANCH_CODE, p_date: date });
+  if (result.error) throw new Error(`Opening read failed (${result.error.code}).`);
+  const r = (result.data ?? {}) as Partial<OpeningDrawers>;
+  return { total: r.total ?? null, drawer1: r.drawer1 ?? null, drawer2: r.drawer2 ?? null, source: r.source ?? null, sourceDate: r.sourceDate ?? null };
 }
 
 export async function readOperatingPeople(): Promise<Person[]> {
