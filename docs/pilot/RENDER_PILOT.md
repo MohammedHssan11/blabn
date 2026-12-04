@@ -1,6 +1,6 @@
 # Free web pilot (Render + the Branch Operations Supabase project, synthetic data)
 
-The pilot lets Abdo try the Maarif day workflow on the web before the real cutover. It runs on a **Render Free** Node web service and the hosted Branch Operations Supabase project, which holds synthetic data only during the pilot. It never uses real workbooks or real operating figures. Attendance and desktop packaging are not part of it; Attendance keeps its own project.
+The pilot lets Abdo try the Maarif day workflow on the web before the real cutover. It was planned for a **Render Free** Node web service; because Render asked for card verification, the pilot actually runs on **Vercel Hobby** (free, no card) from the same clean `pilot/render` commit, with the same environment variables set in the Vercel project, and every "Render service" step below applies to that Vercel project. It uses the hosted Branch Operations Supabase project, which holds synthetic data only during the pilot. It never uses real workbooks or real operating figures. Attendance and desktop packaging are not part of it; Attendance keeps its own project.
 
 ## What is deployed
 
