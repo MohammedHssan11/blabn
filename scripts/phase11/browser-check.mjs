@@ -144,20 +144,23 @@ try {
     check("go-live page is right-to-left and fits 375 px", await a.page.locator("html").getAttribute("dir") === "rtl" && await fits(a.page));
     const form = a.page.locator('form[data-form="go-live"]');
     await form.locator('[name="first_live_date"]').fill(today);
-    await form.locator('[name="opening_cash"]').fill("");
+    await form.locator('[name="opening_drawer_1"]').fill("");
+    await form.locator('[name="opening_drawer_2"]').fill("500");
     await form.locator('[name="opening_custody"]').fill("٠");
     await form.locator('[name="evidence"]').fill("عدّ تجريبي اصطناعي");
     // The browser itself refuses an empty required field; remove that to prove the server refuses it too.
-    await form.locator('[name="opening_cash"]').evaluate((el) => el.removeAttribute("required"));
+    await form.locator('[name="opening_drawer_1"]').evaluate((el) => el.removeAttribute("required"));
     await Promise.all([a.page.waitForURL(/error=invalid_input/), form.locator('button[type="submit"]').click()]);
-    check("a blank opening cash is refused by the server", await a.page.locator('[data-result="error"]').count() === 1);
+    check("a blank drawer 1 opening is refused by the server", await a.page.locator('[data-result="error"]').count() === 1);
     const form2 = a.page.locator('form[data-form="go-live"]');
     await form2.locator('[name="first_live_date"]').fill(today);
-    await form2.locator('[name="opening_cash"]').fill("١٢٣٤٫٥");
+    await form2.locator('[name="opening_drawer_1"]').fill("١٢٣٤٫٥");
+    await form2.locator('[name="opening_drawer_2"]').fill("0");
     await form2.locator('[name="opening_custody"]').fill("0");
     await form2.locator('[name="evidence"]').fill("عدّ تجريبي اصطناعي");
     await Promise.all([a.page.waitForURL(/notice=go_live_saved/), form2.locator('button[type="submit"]').click()]);
-    check("saved with Arabic digits as 1,234.50 MAD", psql("select opening_cash || '/' || opening_custody || '/' || first_live_date from public.operating_go_live") === `123450/0/${today}`);
+    check("saved with Arabic digits as drawer 1 1,234.50 + drawer 2 0 = 1,234.50 MAD",
+      psql("select opening_drawer_1 || '/' || opening_drawer_2 || '/' || opening_cash || '/' || opening_custody || '/' || first_live_date from public.operating_go_live") === `123450/0/123450/0/${today}`);
     check("the save is audited", psql("select count(*) from public.audit_log where action = 'go_live.saved'") === "1");
     await a.page.screenshot({ path: path.join(shots, "go-live-ar-375.png"), fullPage: true });
     check("no console errors (Arabic admin)", a.errors.length === 0, a.errors.join(" | "));

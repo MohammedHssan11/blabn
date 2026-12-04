@@ -26,8 +26,13 @@ The operations release adds these Supabase migrations in order.
 
 - `20261128120000_phase11_go_live.sql` adds the first business date and reviewed opening balances.
 - `20261128130000_phase11_workspace.sql` adds audited reference figures and saves an entire Product Mix section together.
+- `20261204090000_cash_drawer_floats.sql` records the go-live opening and each close's cash left in drawer 1 and drawer 2, opens the next day at their total, and keeps the pending bank deposit apart ([cash rule](../phase4/OPERATING_CLOSE.md#cash-left-in-the-drawers)).
 
-Run `npm run check` for types, unit tests and the production build. On a disposable local Supabase stack, run `npm run db:check:phase11` and `node scripts/phase3/db-check.mjs phase11_workspace_checks.sql`. The browser workflow scripts in `scripts/phase4/` and `scripts/phase11/` use an isolated test database.
+Run `npm run check` for types, unit tests and the production build. On a disposable local Supabase stack, run `npm run db:check:phase11` `node scripts/phase3/db-check.mjs phase11_workspace_checks.sql` and `npm run db:check:cash`. `npm run golive:check` and `npm run cash:migration:check` confirm the generated close command. The browser workflow scripts in `scripts/phase4/` and `scripts/phase11/` use an isolated test database.
+
+## Free web pilot
+
+The synthetic Render pilot and its isolated Supabase project are described in [RENDER_PILOT.md](../pilot/RENDER_PILOT.md).
 
 ## Live branch acceptance
 

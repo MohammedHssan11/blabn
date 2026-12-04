@@ -1,0 +1,31 @@
+# Render Blueprint for the free Maarif operations PILOT (synthetic data only).
+# One Node web service on the Free instance type. Secrets are never stored here: every value marked
+# sync: false is typed by the owner in the Render dashboard when the Blueprint is applied.
+# Deploy only the pruned pilot branch (see docs/pilot/RENDER_PILOT.md); it holds no workbooks or data.
+services:
+  - type: web
+    name: blaban-maarif-pilot
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: pilot/render
+    autoDeploy: false
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /en/sign-in
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # The isolated pilot Supabase project (never the shared hosted project).
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # Server-only. Typed in the dashboard; never committed, logged or sent to the browser.
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # The service's own https://….onrender.com address, no trailing slash.
+      - key: SITE_URL
+        sync: false

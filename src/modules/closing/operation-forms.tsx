@@ -23,6 +23,8 @@ export interface FormContext {
   firstDay: boolean;
   actor: string;
   accounts: OperatingAccount[];
+  /** The go-live opening is recorded per drawer, so every count records the cash left in each drawer. */
+  drawers: boolean;
 }
 
 export function OperatingForm({ context, command, change = null, children, target, danger = false, id }: {
@@ -127,6 +129,17 @@ export function CountFields({ context }: { context: FormContext }) {
       <div className="ops-fields ops-denominations">
         {DENOMINATIONS.map((amount) => <label key={amount}>{formatMad(amount, context.locale)}
           <input name={`qty${amount}`} inputMode="numeric" maxLength={9} defaultValue={count?.quantities[amount]} />
+        </label>)}
+      </div>
+    </fieldset>
+    <fieldset data-fieldset="drawer-floats">
+      <legend>{t("operations.drawerFloats")}</legend>
+      <p className="legend">{t("operations.drawerFloatsHint")}</p>
+      <div className="ops-fields">
+        {(["1", "2"] as const).map((drawer) => <label key={drawer}>{t(`operations.drawer${drawer}`)}
+          <input name={`drawer${drawer}`} dir="ltr" inputMode="decimal" maxLength={30} autoComplete="off"
+            required={context.drawers} placeholder="500.00"
+            defaultValue={count?.drawers?.[drawer] == null ? "" : toDecimalString(count.drawers[drawer])} />
         </label>)}
       </div>
     </fieldset>

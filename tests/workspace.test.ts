@@ -56,6 +56,26 @@ describe("cash as Abdo reads it", () => {
     expect(cash.bookClosing).toBe(-300); // the current rule carries the book balance (D-1 open)
   });
 
+  it("Abdo's drawer rule: 8,520 expected, 8,500 counted, 500 + 500 left, 7,500 for the bank", () => {
+    const count = { counter: { ...person, role: "manager" as const }, recorder: "r", recorderName: "r", local: "2026-10-01T23:30",
+      total: 850000, quantities: {}, drawers: { "1": 50000, "2": 50000 }, floatTotal: 100000 };
+    const base = { sales: 1000000, posCash: 752000, card: 248000, orders: 120, cashier: person, count };
+    const before = day(base, "closed", { openingCash: 100000, expected: 852000, variance: -2000, drawer1: 50000, drawer2: 50000,
+      floatTotal: 100000, pendingDeposit: 750000 });
+    expect(cashView(before)).toMatchObject({ variance: -2000, floatTotal: 100000, pendingDeposit: 750000, remitted: null });
+    const waiting = buildSteps({ date: "d", day: before, mix: null, stock: null }).find((x) => x.id === "remittance");
+    expect(waiting).toMatchObject({ state: "todo", detail: "todo" });
+
+    const deposit = { id: "b", kind: "remittance" as const, amount: 750000, local: "2026-10-02T10:15", account: null, reference: "x", note: "" };
+    const after = day({ ...base, entries: [deposit] }, "closed", { openingCash: 100000, expected: 852000, variance: -2000,
+      remittances: 750000, drawer1: 50000, drawer2: 50000, floatTotal: 100000, pendingDeposit: 0 });
+    expect(cashView(after)).toMatchObject({ variance: -2000, floatTotal: 100000, pendingDeposit: 0, remitted: 750000 });
+    expect(buildSteps({ date: "d", day: after, mix: null, stock: null }).find((x) => x.id === "remittance")?.state).toBe("done");
+
+    const part = day({ ...base, entries: [{ ...deposit, amount: 500000 }] }, "closed", { remittances: 500000, floatTotal: 100000, pendingDeposit: 250000 });
+    expect(buildSteps({ date: "d", day: part, mix: null, stock: null }).find((x) => x.id === "remittance")).toMatchObject({ state: "attention", detail: "partial" });
+  });
+
   it("a missing count is blank, not zero", () => {
     expect(cashView(day({ posCash: 100 }))?.counted).toBeNull();
     expect(cashView(day({ posCash: 100 }))?.remitted).toBeNull(); // no deposit recorded yet: blank, not 0.00

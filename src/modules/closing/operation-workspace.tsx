@@ -48,6 +48,12 @@ function DayReports({ data, summary, locale, detailed = true }: {
         <div data-field="ST-09"><dt>{t("operations.counter")}</dt>
           <dd>{count ? `${count.counter.name} · ${t("operations.manager")}` : "—"}</dd></div>
         <div><dt>{t("operations.countRecorder")}</dt><dd>{count?.recorderName ?? "—"}</dd></div>
+        {summary.floatTotal != null ? <>
+          <div data-field="drawer-1"><dt>{t("operations.drawer1")}</dt><dd data-value="drawer-1">{money(summary.drawer1)}</dd></div>
+          <div data-field="drawer-2"><dt>{t("operations.drawer2")}</dt><dd data-value="drawer-2">{money(summary.drawer2)}</dd></div>
+          <div data-field="float-total"><dt>{t("operations.floatTotal")}</dt><dd data-value="float-total">{money(summary.floatTotal)}</dd></div>
+          <div data-field="pending-deposit"><dt>{t("operations.pendingDeposit")}</dt><dd data-value="pending-deposit">{money(summary.pendingDeposit)}</dd></div>
+        </> : null}
         <div><dt>{t("operations.countedAt")}</dt><dd><LocalTime value={count?.local} /></dd></div>
       </dl>
       <p className="legend">{!count ? t("operations.noCount") : summary.expected == null
@@ -182,7 +188,8 @@ function SalesMonth({ report, month, date, locale }: { report: OperatingReport; 
   );
 }
 
-const errorKeys = ["invalid", "conflict", "duplicate", "denied", "unavailable", "go_live_unset", "go_live_before_date", "go_live_opening"] as const;
+const errorKeys = ["invalid", "conflict", "duplicate", "denied", "unavailable", "go_live_unset", "go_live_before_date", "go_live_opening",
+  "drawer_floats", "deposit_exceeds"] as const;
 
 function Notice({ t, search }: { t: Translator; search: SearchParams }) {
   const error = errorKeys.find((key) => key === first(search.error));
@@ -229,7 +236,7 @@ export async function OperationWorkspace({ locale, screen, access, branch, searc
   const pending = day?.proposal;
   const context: FormContext = {
     locale, screen, date, people, accounts, revision: day?.revision ?? 0, firstDay: !view.hasDays,
-    data: day?.data, actor: access.userId,
+    data: day?.data, actor: access.userId, drawers: goLive?.openingDrawer1 != null,
     local: date === view.branch.today ? view.branch.local : `${date}T23:00`,
   };
   const reviewCommands: Command[] = pending && canManage ? ["approve", "reject"]

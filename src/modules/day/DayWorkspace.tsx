@@ -149,11 +149,17 @@ export async function DayWorkspace({ locale, access, data }: { locale: Locale; a
                   <div className="sum"><dt>{t("day.cash.counted")}</dt><dd data-value="counted"><Money value={cash.counted} locale={locale} /></dd></div>
                   <div className={`sum variance ${size ?? ""}`}><dt>{t("day.cash.variance")}</dt><dd data-value="variance"><Money value={cash.variance} locale={locale} signed /></dd></div>
                   <div><dt>{t("day.cash.remitted")}</dt><dd data-value="remitted"><Money value={cash.remitted} locale={locale} /></dd></div>
-                  <div><dt>{t("day.cash.physicalAfter")}</dt><dd data-value="physical-after"><Money value={cash.physicalAfter} locale={locale} /></dd></div>
-                  <div><dt>{t("day.cash.bookClosing")}</dt><dd data-value="book-closing"><Money value={cash.bookClosing} locale={locale} /></dd></div>
+                  {cash.floatTotal !== null ? <>
+                    <div className="sum"><dt>{t("day.cash.floatTotal")}</dt><dd data-value="float-total"><Money value={cash.floatTotal} locale={locale} /></dd></div>
+                    <div><dt>{t("day.cash.pendingDeposit")}</dt><dd data-value="pending-deposit"><Money value={cash.pendingDeposit} locale={locale} /></dd></div>
+                  </> : <>
+                    <div><dt>{t("day.cash.physicalAfter")}</dt><dd data-value="physical-after"><Money value={cash.physicalAfter} locale={locale} /></dd></div>
+                    <div><dt>{t("day.cash.bookClosing")}</dt><dd data-value="book-closing"><Money value={cash.bookClosing} locale={locale} /></dd></div>
+                  </>}
                 </dl>
                 {cash.counted === null ? <p className="legend">{t("day.cash.notCounted")}</p> : null}
-                {cash.physicalAfter !== null && cash.bookClosing !== null && cash.physicalAfter !== cash.bookClosing ? (
+                {cash.floatTotal !== null ? <p className="legend" data-note="float-rule">{t("day.cash.floatRule")}</p> : null}
+                {cash.floatTotal === null && cash.physicalAfter !== null && cash.bookClosing !== null && cash.physicalAfter !== cash.bookClosing ? (
                   <p className="legend" data-note="book-vs-physical">{t("day.cash.bookVsPhysical")}</p>
                 ) : null}
               </>

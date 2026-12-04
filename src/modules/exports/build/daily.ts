@@ -246,6 +246,13 @@ function statementSheet(input: DailyInput, day: string, record: OperatingDay | u
       [L("st.expensesAtCount"), money(expensesAtCount)],
       [L("st.expected"), money(s.expected)],
       [L("st.laterRemittance"), money(laterRemittance === 0 ? null : laterRemittance)],
+      // Abdo's cash rule: the drawer floats are the next day's opening; the rest waits for the bank.
+      ...(s.floatTotal != null ? [
+        [L("st.drawer1"), money(s.drawer1)],
+        [L("st.drawer2"), money(s.drawer2)],
+        [L("st.floatTotal"), money(s.floatTotal)],
+        [L("st.pendingDeposit"), money(s.pendingDeposit)],
+      ] : []),
     ] },
   ];
   return { key: day, name: { t: "text", v: dayTab(day) }, landscape: false, widths, blocks };

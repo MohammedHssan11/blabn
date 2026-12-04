@@ -66,8 +66,13 @@ export function buildSteps({ date, day, mix, stock }: DayInputs): Step[] {
   steps.push(review);
 
   const remitted = day?.summary.remittances ?? 0;
-  steps.push({ id: "remittance", path: `/daily-close${q}${remitted > 0 ? "#ledgers" : "&section=remittance#remittance"}`,
-    state: remitted > 0 ? "done" : posted(day) ? "todo" : "waiting", detail: remitted > 0 ? "done" : posted(day) ? "todo" : "waiting" });
+  // With drawer floats, the deposit is done when nothing set aside for the bank is left.
+  const left = day?.summary.pendingDeposit ?? null;
+  const deposited = left === null ? remitted > 0 : left === 0 && (remitted > 0 || posted(day));
+  const partial = !deposited && remitted > 0;
+  steps.push({ id: "remittance", path: `/daily-close${q}${deposited ? "#ledgers" : "&section=remittance#remittance"}`,
+    state: deposited ? "done" : partial ? "attention" : posted(day) ? "todo" : "waiting",
+    detail: deposited ? "done" : partial ? "partial" : posted(day) ? "todo" : "waiting" });
 
   const due = (stock?.items ?? []).filter((i) => i.status !== "not_due");
   const missing = due.filter((i) => i.status === "missing").length;
@@ -103,8 +108,12 @@ export interface CashView {
   remitted: number | null;
   /** Drawer cash after the deposit: the count, plus receipts and minus expenses and deposits after the count. */
   physicalAfter: number | null;
-  /** Book balance carried to the next day (the current, approved Phase 4 rule). */
+  /** Book balance at the end of the day (carried forward only for days closed without drawer floats). */
   bookClosing: number | null;
+  /** Cash left in the two drawers at the count: the next day's opening (blank when not recorded). */
+  floatTotal: number | null;
+  /** Counted cash set aside for the bank and not yet deposited (blank without drawer floats). */
+  pendingDeposit: number | null;
 }
 
 export function cashView(day: OperatingDay | null): CashView | null {
@@ -124,7 +133,7 @@ export function cashView(day: OperatingDay | null): CashView | null {
   return {
     salesCash: d.posCash ?? null, expenses: s.expenses, receipts: s.receipts, bookOpening: s.openingCash,
     expected: s.expected, counted: d.count?.total ?? null, variance: s.variance, remitted: d.entries.some((e) => e.kind === "remittance" && !e.reversedBy) ? s.remittances : null,
-    physicalAfter, bookClosing: s.closingCash,
+    physicalAfter, bookClosing: s.closingCash, floatTotal: s.floatTotal ?? null, pendingDeposit: s.pendingDeposit ?? null,
   };
 }
 

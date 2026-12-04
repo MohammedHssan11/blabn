@@ -48,7 +48,12 @@
     "db:check:phase11": "node scripts/phase3/db-check.mjs phase11_checks.sql",
     "test:phase11:browser": "node scripts/phase11/browser-check.mjs",
     "test:phase11:restore": "node scripts/phase11/restore-rehearsal.mjs",
-    "golive:check": "python -I -X utf8 scripts/phase11/build_go_live_migration.py --check"
+    "golive:check": "python -I -X utf8 scripts/phase11/build_go_live_migration.py --check",
+    "db:check:cash": "node scripts/phase3/db-check.mjs cash_drawer_float_checks.sql",
+    "test:cash:browser": "node scripts/cash/browser-check.mjs",
+    "cash:migration:check": "python -I -X utf8 scripts/cash/build_drawer_float_migration.py --check",
+    "pilot:deploy-tree": "node scripts/pilot/build-deploy-tree.mjs",
+    "pilot:hosted-check": "node scripts/pilot/hosted-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-arabic": "^5.3.0",

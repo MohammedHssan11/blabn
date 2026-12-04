@@ -48,6 +48,9 @@ export interface PhysicalCount {
   local: string;
   total: number;
   quantities: Record<string, number>;
+  /** Cash left in drawer 1 and drawer 2 at the count (centimes); the next day's physical opening. */
+  drawers?: { "1": number; "2": number } | null;
+  floatTotal?: number | null;
 }
 
 export interface OperatingData {
@@ -81,6 +84,11 @@ export interface OperatingSummary {
   average: number | null;
   cardRatio: number | null;
   remittanceRatio: number | null;
+  /** Drawer floats left at the count, their total, and the cash still set aside for the bank (blank without floats). */
+  drawer1?: number | null;
+  drawer2?: number | null;
+  floatTotal?: number | null;
+  pendingDeposit?: number | null;
 }
 
 export interface HistoryEntry {
